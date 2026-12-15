@@ -4,7 +4,6 @@ import {
   Post,
   Param,
   Body,
-  UseGuards,
   Req,
   ParseUUIDPipe,
   HttpCode,
@@ -16,7 +15,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DraftExportService } from './draft-export.service';
 import { DraftFinalizeDto } from './dto/draft-finalize.dto';
 
@@ -26,7 +24,6 @@ interface RequestWithUser {
 
 @ApiTags('Draft Finalization')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('drafts/pages')
 export class DraftExportController {
   constructor(private readonly exportService: DraftExportService) {}

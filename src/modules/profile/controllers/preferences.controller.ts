@@ -11,7 +11,6 @@ import {
   ParseUUIDPipe,
   Req,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { PreferenceOwnershipGuard } from '../guards/preference-ownership.guard';
 import { PreferencesService } from '../services/preferences.service';
 import { AddDegreeDto } from '../dto/add-degree.dto';
@@ -23,7 +22,7 @@ interface RequestWithUser {
 }
 
 @Controller('profile/preferences')
-@UseGuards(JwtAuthGuard, PreferenceOwnershipGuard)
+@UseGuards(PreferenceOwnershipGuard)
 export class PreferencesController {
   constructor(private readonly preferencesService: PreferencesService) {}
 

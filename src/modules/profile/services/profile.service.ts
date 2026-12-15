@@ -1,13 +1,31 @@
 import {
   Injectable,
+  Inject,
+  Logger,
+  Optional,
   NotFoundException,
   BadRequestException,
   InternalServerErrorException,
 } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { SystemSettingsService } from './system-settings.service';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
 import { SystemSettingKeys } from '../constants/system-settings.keys';
+
+const PROFILE_CACHE_TTL_MS = 120_000;
+
+const PROFILE_INCLUDE = {
+  specialStatuses: true,
+  targetDegrees: true,
+  targetMajors: true,
+  targetInstitutions: true,
+  educations: true,
+  languages: true,
+  testResults: true,
+  documents: true,
+} as const;
 
 const DEFAULT_GROUP_WEIGHTS = {
   personalIdentity: 18,
@@ -50,40 +68,78 @@ const DEFAULT_COMPONENTS = {
 
 @Injectable()
 export class ProfileService {
+  private readonly logger = new Logger(ProfileService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly systemSettingsService: SystemSettingsService,
+    @Optional() @Inject(CACHE_MANAGER) private readonly cacheManager?: Cache,
   ) {}
 
-  async getProfile(userId: string) {
+  private profileCacheKey(userId: string): string {
+    return `profile:me:${userId}`;
+  }
+
+  private async invalidateProfileCache(userId: string): Promise<void> {
+    if (!this.cacheManager) {
+      return;
+    }
+
+    const cacheKey = this.profileCacheKey(userId);
+    try {
+      await this.cacheManager.del(cacheKey);
+    } catch (error) {
+      this.logger.warn(
+        `Cache del error for ${cacheKey}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  private async fetchOrCreateProfile(userId: string) {
     let profile = await this.prisma.userProfiles.findUnique({
       where: { userId },
-      include: {
-        specialStatuses: true,
-        targetDegrees: true,
-        targetMajors: true,
-        targetInstitutions: true,
-        educations: true,
-        languages: true,
-        testResults: true,
-        documents: true,
-      },
+      include: PROFILE_INCLUDE,
     });
 
     if (!profile) {
       profile = await this.prisma.userProfiles.create({
         data: { userId },
-        include: {
-          specialStatuses: true,
-          targetDegrees: true,
-          targetMajors: true,
-          targetInstitutions: true,
-          educations: true,
-          languages: true,
-          testResults: true,
-          documents: true,
-        },
+        include: PROFILE_INCLUDE,
       });
+    }
+
+    return profile;
+  }
+
+  async getProfile(userId: string) {
+    const cacheKey = this.profileCacheKey(userId);
+
+    if (this.cacheManager) {
+      try {
+        const cached =
+          await this.cacheManager.get<
+            Awaited<ReturnType<ProfileService['fetchOrCreateProfile']>>
+          >(cacheKey);
+        if (cached !== undefined && cached !== null) {
+          return cached;
+        }
+      } catch (error) {
+        this.logger.warn(
+          `Cache get error for ${cacheKey}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+
+    const profile = await this.fetchOrCreateProfile(userId);
+
+    if (this.cacheManager) {
+      try {
+        await this.cacheManager.set(cacheKey, profile, PROFILE_CACHE_TTL_MS);
+      } catch (error) {
+        this.logger.warn(
+          `Cache set error for ${cacheKey}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
     }
 
     return profile;
@@ -351,7 +407,7 @@ export class ProfileService {
    * @throws {InternalServerErrorException} If the total configured weights do not sum to 100.
    */
   async recalculate(userId: string) {
-    const profile = await this.getProfile(userId);
+    const profile = await this.fetchOrCreateProfile(userId);
 
     const [
       personalIdentity,
@@ -422,6 +478,8 @@ export class ProfileService {
         },
       },
     });
+
+    await this.invalidateProfileCache(userId);
 
     return updatedProfile;
   }

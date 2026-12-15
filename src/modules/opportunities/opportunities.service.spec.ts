@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { OpportunitiesService } from './opportunities.service';
 import { OpportunitiesRepository } from './opportunities.repository';
 import {
@@ -13,7 +14,13 @@ describe('OpportunitiesService', () => {
 
   const mockRepository = {
     findMany: jest.fn().mockResolvedValue({ data: [], total: 0 }),
+    findManyDataOnly: jest.fn().mockResolvedValue([]),
     findById: jest.fn().mockResolvedValue({ id: 'some-id' }),
+  };
+
+  const mockCacheManager = {
+    get: jest.fn().mockResolvedValue(null),
+    set: jest.fn().mockResolvedValue(undefined),
   };
 
   beforeEach(async () => {
@@ -21,12 +28,15 @@ describe('OpportunitiesService', () => {
       providers: [
         OpportunitiesService,
         { provide: OpportunitiesRepository, useValue: mockRepository },
+        { provide: CACHE_MANAGER, useValue: mockCacheManager },
       ],
     }).compile();
 
     service = module.get<OpportunitiesService>(OpportunitiesService);
     repository = module.get<OpportunitiesRepository>(OpportunitiesRepository);
     jest.clearAllMocks();
+    mockCacheManager.get.mockResolvedValue(null);
+    mockCacheManager.set.mockResolvedValue(undefined);
   });
 
   it('should be defined', () => {
@@ -261,6 +271,86 @@ describe('OpportunitiesService', () => {
       await expect(service.findById('some-id')).rejects.toThrow(
         ServiceUnavailableException,
       );
+    });
+  });
+
+  describe('caching & findTopTen', () => {
+    it('findMany returns cached result on cache hit without calling repository', async () => {
+      const cachedResult = {
+        data: [{ id: 'opp-1', title: 'Cached' }],
+        meta: {
+          pagination: {
+            total: 1,
+            page: 1,
+            limit: 20,
+            totalPages: 1,
+            hasNext: false,
+            hasPrev: false,
+          },
+        },
+      };
+      mockCacheManager.get.mockResolvedValueOnce(cachedResult);
+
+      const res = await service.findMany({ page: 1, limit: 20 });
+
+      expect(res).toEqual(cachedResult);
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findMany).not.toHaveBeenCalled();
+    });
+
+    it('findMany fails open when cache throws and still queries repository', async () => {
+      mockCacheManager.get.mockRejectedValueOnce(new Error('Redis down'));
+      mockCacheManager.set.mockRejectedValueOnce(new Error('Redis down'));
+
+      const res = await service.findMany({});
+
+      expect(res.data).toEqual([]);
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findMany).toHaveBeenCalledTimes(1);
+      expect(mockCacheManager.set).toHaveBeenCalledWith(
+        expect.stringMatching(/^opp:list:[a-f0-9]{40}$/),
+        res,
+        45_000,
+      );
+    });
+
+    it('findTopTen uses findManyDataOnly (not findMany/count) and caches under opp:recent for 45s', async () => {
+      const recentOpps = [{ id: 'opp-1', title: 'Recent' }];
+      mockRepository.findManyDataOnly.mockResolvedValueOnce(recentOpps);
+
+      const res = await service.findTopTen();
+
+      expect(res).toEqual(recentOpps);
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findManyDataOnly).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 0,
+          take: 10,
+          orderBy: { createdAt: 'desc' },
+          where: {},
+        }),
+      );
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findMany).not.toHaveBeenCalled();
+      expect(mockCacheManager.set).toHaveBeenCalledWith(
+        'opp:recent',
+        recentOpps,
+        45_000,
+      );
+    });
+
+    it('findTopTen returns cached result on cache hit without calling repository', async () => {
+      const cachedRecent = [{ id: 'opp-cached', title: 'Cached Recent' }];
+      mockCacheManager.get.mockResolvedValueOnce(cachedRecent);
+
+      const res = await service.findTopTen();
+
+      expect(res).toEqual(cachedRecent);
+      expect(mockCacheManager.get).toHaveBeenCalledWith('opp:recent');
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findManyDataOnly).not.toHaveBeenCalled();
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findMany).not.toHaveBeenCalled();
     });
   });
 });

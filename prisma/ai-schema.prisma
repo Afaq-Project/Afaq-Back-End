@@ -54,6 +54,13 @@ model CleanedOpportunity {
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 
+  @@index([status, createdAt(sort: Desc)])
+  @@index([deadline])
+  @@index([country])
+  @@index([opportunityType])
+  @@index([fundingType])
+  @@index([isRemote])
+  @@index([sourceId])
   @@map("cleaned_opportunities")
 }
 
@@ -70,5 +77,7 @@ model MatchScore {
   updatedAt          DateTime           @updatedAt @map("updated_at")
 
   @@unique([userId, opportunityId])
+  @@index([userId, scorePct(sort: Desc)])
+  @@index([userId, calculatedAt(sort: Desc)])
   @@map("match_scores")
 }

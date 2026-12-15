@@ -88,8 +88,20 @@
                 "exec": [
                   "if (pm.response.code === 200) {",
                   "    var jsonData = pm.response.json();",
-                  "    if (jsonData.data && jsonData.data.accessToken) { pm.collectionVariables.set('accessToken', jsonData.data.accessToken); }",
-                  "    if (jsonData.data && jsonData.data.refreshToken) { pm.collectionVariables.set('refreshToken', jsonData.data.refreshToken); }",
+                  "    if (jsonData.data && jsonData.data.accessToken) {",
+                  "        pm.collectionVariables.set('accessToken', jsonData.data.accessToken);",
+                  "        pm.collectionVariables.set('token', jsonData.data.accessToken);",
+                  "        pm.environment.set('accessToken', jsonData.data.accessToken);",
+                  "        pm.environment.set('token', jsonData.data.accessToken);",
+                  "    }",
+                  "    if (jsonData.data && jsonData.data.refreshToken) {",
+                  "        pm.collectionVariables.set('refreshToken', jsonData.data.refreshToken);",
+                  "        pm.environment.set('refreshToken', jsonData.data.refreshToken);",
+                  "    }",
+                  "    if (jsonData.data && jsonData.data.user && jsonData.data.user.id) {",
+                  "        pm.collectionVariables.set('userId', jsonData.data.user.id);",
+                  "        pm.environment.set('userId', jsonData.data.user.id);",
+                  "    }",
                   "}"
                 ]
               }
@@ -131,8 +143,16 @@
                 "exec": [
                   "if (pm.response.code === 200) {",
                   "    var jsonData = pm.response.json();",
-                  "    if (jsonData.data && jsonData.data.accessToken) { pm.collectionVariables.set('accessToken', jsonData.data.accessToken); }",
-                  "    if (jsonData.data && jsonData.data.refreshToken) { pm.collectionVariables.set('refreshToken', jsonData.data.refreshToken); }",
+                  "    if (jsonData.data && jsonData.data.accessToken) {",
+                  "        pm.collectionVariables.set('accessToken', jsonData.data.accessToken);",
+                  "        pm.collectionVariables.set('token', jsonData.data.accessToken);",
+                  "        pm.environment.set('accessToken', jsonData.data.accessToken);",
+                  "        pm.environment.set('token', jsonData.data.accessToken);",
+                  "    }",
+                  "    if (jsonData.data && jsonData.data.refreshToken) {",
+                  "        pm.collectionVariables.set('refreshToken', jsonData.data.refreshToken);",
+                  "        pm.environment.set('refreshToken', jsonData.data.refreshToken);",
+                  "    }",
                   "}"
                 ]
               }
@@ -143,7 +163,12 @@
           "name": "Logout",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
             "url": {
               "raw": "{{baseUrl}}/auth/logout",
               "host": [
@@ -167,6 +192,48 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Get Current Authenticated User Session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "description": "Returns the currently authenticated user profile, roles, email verification status, and permissions based on the active JWT access token."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test(\"Current user session returned\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.have.property(\"email\");",
+                  "    pm.expect(jsonData.data).to.have.property(\"id\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "OAuth Google → Initiate",
@@ -299,7 +366,8 @@
                   "value": "YOUR_TOKEN"
                 }
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -447,7 +515,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -1662,7 +1730,8 @@
                 "reference",
                 "countries"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1710,7 +1779,8 @@
                   "description": "Sort order (asc/desc)"
                 }
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1726,7 +1796,8 @@
                 "reference",
                 "marital-statuses"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1742,7 +1813,8 @@
                 "reference",
                 "education-levels"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1758,7 +1830,8 @@
                 "reference",
                 "app-languages"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1774,7 +1847,8 @@
                 "reference",
                 "major-categories"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1790,7 +1864,8 @@
                 "reference",
                 "majors"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1806,7 +1881,8 @@
                 "reference",
                 "institutions"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1839,7 +1915,8 @@
                 "reference",
                 "languages"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1855,7 +1932,8 @@
                 "reference",
                 "proficiency-levels"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1871,7 +1949,8 @@
                 "reference",
                 "standardized-tests"
               ]
-            }
+            },
+            "header": []
           }
         },
         {
@@ -1887,7 +1966,8 @@
                 "reference",
                 "special-statuses"
               ]
-            }
+            },
+            "header": []
           }
         }
       ]
@@ -1997,7 +2077,7 @@
           "response": []
         },
         {
-          "name": "Get Opportunity by ID",
+          "name": "Get Opportunity Details by ID",
           "request": {
             "method": "GET",
             "header": [
@@ -2008,13 +2088,13 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/opportunities/00000000-0000-4000-8000-000000000000?fields=id,title,description",
+              "raw": "{{baseUrl}}/opportunities/{{opportunityId}}?fields=id,title,description",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "opportunities",
-                "00000000-0000-4000-8000-000000000000"
+                "{{opportunityId}}"
               ],
               "query": [
                 {
@@ -2023,12 +2103,12 @@
                 }
               ]
             },
-            "description": "Get a single opportunity by its UUID, optionally specifying fields to return"
+            "description": "Retrieves comprehensive details of a single scholarship, grant, or fellowship opportunity by its UUID."
           },
           "response": []
         },
         {
-          "name": "GET /opportunities/recent",
+          "name": "List Recent & Closing Soon Opportunities",
           "event": [
             {
               "listen": "test",
@@ -2060,7 +2140,8 @@
                 "opportunities",
                 "recent"
               ]
-            }
+            },
+            "description": "Returns a curated feed of the most recently published and urgent closing opportunities."
           }
         }
       ]
@@ -2076,7 +2157,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{access_token}}",
+                "value": "Bearer {{accessToken}}",
                 "type": "text"
               }
             ],
@@ -2143,7 +2224,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{access_token}}",
+                "value": "Bearer {{accessToken}}",
                 "type": "text"
               }
             ],
@@ -2207,7 +2288,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2240,7 +2321,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2264,7 +2345,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2289,7 +2370,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2318,7 +2399,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2342,7 +2423,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2365,7 +2446,27 @@
             },
             "description": "Create a new draft workspace for organizing documents."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.slug) {",
+                  "        pm.collectionVariables.set('spaceSlug', jsonData.data.slug);",
+                  "        pm.environment.set('spaceSlug', jsonData.data.slug);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Get Space by Slug",
@@ -2374,7 +2475,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2399,7 +2500,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2423,7 +2524,27 @@
             },
             "description": "Update workspace name, description, or icon."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.slug) {",
+                  "        pm.collectionVariables.set('spaceSlug', jsonData.data.slug);",
+                  "        pm.environment.set('spaceSlug', jsonData.data.slug);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Create Page in Space",
@@ -2432,7 +2553,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2457,7 +2578,27 @@
             },
             "description": "Create a new document draft page inside a workspace."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.id) {",
+                  "        pm.collectionVariables.set('pageId', jsonData.data.id);",
+                  "        pm.environment.set('pageId', jsonData.data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Get Page Details",
@@ -2466,7 +2607,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2484,7 +2625,20 @@
             },
             "description": "Get full details of a draft page including AST content, tags, and attachments."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Auto-Save Page (PATCH)",
@@ -2493,7 +2647,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2519,7 +2673,20 @@
             },
             "description": "Auto-save page title, AST content, or status (returns 409 if locked in FINALIZED)."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Create Tag in Space",
@@ -2528,7 +2695,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2553,7 +2720,27 @@
             },
             "description": "Create a new tag within a workspace."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.id) {",
+                  "        pm.collectionVariables.set('tagId', jsonData.data.id);",
+                  "        pm.environment.set('tagId', jsonData.data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "List Tags in Space",
@@ -2562,7 +2749,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2588,7 +2775,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2608,7 +2795,20 @@
             },
             "description": "Associate an existing workspace tag with a draft page."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Remove Tag from Page",
@@ -2617,7 +2817,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2637,7 +2837,60 @@
             },
             "description": "Dissociate a tag from a draft page."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Tag from Workspace",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/drafts/spaces/{{spaceSlug}}/tags/{{tagId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "drafts",
+                "spaces",
+                "{{spaceSlug}}",
+                "tags",
+                "{{tagId}}"
+              ]
+            },
+            "description": "Permanently removes a custom tag from the workspace and disassociates it from any tagged draft pages."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Upload Media Attachment",
@@ -2646,7 +2899,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "body": {
@@ -2655,7 +2908,7 @@
                 {
                   "key": "file",
                   "type": "file",
-                  "src": ""
+                  "src": "sample_doc.txt"
                 }
               ]
             },
@@ -2675,35 +2928,27 @@
             },
             "description": "Upload a media attachment (max 10MB; PDF, images, docs) to embed into a draft page."
           },
-          "response": []
-        },
-        {
-          "name": "List Attachments for Page",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{token}}"
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.id) {",
+                  "        pm.collectionVariables.set('attachmentId', jsonData.data.id);",
+                  "        pm.environment.set('attachmentId', jsonData.data.id);",
+                  "    }",
+                  "}"
+                ]
               }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/drafts/spaces/{{spaceSlug}}/pages/{{pageId}}/attachments",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "drafts",
-                "spaces",
-                "{{spaceSlug}}",
-                "pages",
-                "{{pageId}}",
-                "attachments"
-              ]
-            },
-            "description": "List all attachments associated with a draft page."
-          },
-          "response": []
+            }
+          ]
         },
         {
           "name": "Download Media Attachment",
@@ -2712,7 +2957,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2733,7 +2978,62 @@
             },
             "description": "Get signed download URL for an embedded media attachment."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Media Attachment",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/drafts/spaces/{{spaceSlug}}/pages/{{pageId}}/attachments/{{attachmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "drafts",
+                "spaces",
+                "{{spaceSlug}}",
+                "pages",
+                "{{pageId}}",
+                "attachments",
+                "{{attachmentId}}"
+              ]
+            },
+            "description": "Permanently deletes an embedded image, document, or PDF attachment and purges the file from storage."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "List Draft Templates",
@@ -2742,7 +3042,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2763,7 +3063,20 @@
             },
             "description": "List available system templates and candidate's custom draft templates."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Create Custom Template",
@@ -2772,7 +3085,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2781,7 +3094,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"title\": \"Standard Motivation Letter\",\n  \"description\": \"3-section structure for European masters applications\",\n  \"category\": \"admission\",\n  \"workspaceId\": \"e2f1b8a3-4b6c-482a-96e0-81d3f9bca101\",\n  \"contentJson\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"Dear Selection Committee,\"\n          }\n        ]\n      }\n    ]\n  }\n}"
+              "raw": "{\n  \"title\": \"Standard Motivation Letter\",\n  \"description\": \"3-section structure for European masters applications\",\n  \"category\": \"admission\",\n  \"contentJson\": {\n    \"type\": \"doc\",\n    \"content\": [\n      {\n        \"type\": \"paragraph\",\n        \"content\": [\n          {\n            \"type\": \"text\",\n            \"text\": \"Dear Selection Committee,\"\n          }\n        ]\n      }\n    ]\n  }\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/drafts/templates",
@@ -2795,61 +3108,103 @@
             },
             "description": "Create a reusable custom document template."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.id) {",
+                  "        pm.collectionVariables.set('templateId', jsonData.data.id);",
+                  "        pm.environment.set('templateId', jsonData.data.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Get Page Versions",
+          "name": "Get Draft Template Details by ID",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/drafts/pages/{{pageId}}/versions",
+              "raw": "{{baseUrl}}/drafts/templates/{{templateId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "drafts",
-                "pages",
-                "{{pageId}}",
-                "versions"
+                "templates",
+                "{{templateId}}"
               ]
             },
-            "description": "List chronological version snapshots for a draft page."
+            "description": "Fetches the structured TipTap ProseMirror contentJson and variables for a specific starter template."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Revert to Version",
+          "name": "Delete Custom Template",
           "request": {
-            "method": "POST",
+            "method": "DELETE",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/drafts/pages/{{pageId}}/versions/{{versionId}}/revert",
+              "raw": "{{baseUrl}}/drafts/templates/{{templateId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "drafts",
-                "pages",
-                "{{pageId}}",
-                "versions",
-                "{{versionId}}",
-                "revert"
+                "templates",
+                "{{templateId}}"
               ]
             },
-            "description": "Revert draft page content to a previous historical version snapshot."
+            "description": "Deletes a user-created custom starter template. System pre-built templates are immutable and protected."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Finalize Draft to Official PDF",
@@ -2858,7 +3213,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2883,7 +3238,20 @@
             },
             "description": "Compile TipTap draft AST to official PDF, store in documents, activate in candidate profile, and lock page."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201 or 200\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Unlock Finalized Draft",
@@ -2892,7 +3260,7 @@
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -2909,7 +3277,185 @@
             },
             "description": "Unlock a finalized draft page back to IN_PROGRESS status to permit new revisions."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Page Versions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/drafts/pages/{{pageId}}/versions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "drafts",
+                "pages",
+                "{{pageId}}",
+                "versions"
+              ]
+            },
+            "description": "List chronological version snapshots for a draft page."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && Array.isArray(jsonData.data) && jsonData.data.length > 0) {",
+                  "        pm.collectionVariables.set('versionId', jsonData.data[0].id);",
+                  "        pm.environment.set('versionId', jsonData.data[0].id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Revert to Version",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/drafts/pages/{{pageId}}/versions/{{versionId}}/revert",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "drafts",
+                "pages",
+                "{{pageId}}",
+                "versions",
+                "{{versionId}}",
+                "revert"
+              ]
+            },
+            "description": "Revert draft page content to a previous historical version snapshot."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Draft Page (Move to Trash)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/drafts/spaces/{{spaceSlug}}/pages/{{pageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "drafts",
+                "spaces",
+                "{{spaceSlug}}",
+                "pages",
+                "{{pageId}}"
+              ]
+            },
+            "description": "Moves a draft page to trash (soft-delete). Can be restored or permanently purged."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete Draft Workspace",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/drafts/spaces/{{spaceSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "drafts",
+                "spaces",
+                "{{spaceSlug}}"
+              ]
+            },
+            "description": "Soft-deletes or archives an entire workspace including all nested draft pages, attachments, and versions."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200 or 204\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 204]);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2917,13 +3463,13 @@
       "name": "AI Assistant",
       "item": [
         {
-          "name": "Transform Text (Edit)",
+          "name": "AI In-Editor Text Transform (Rephrase, Grammar, Tone)",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2945,18 +3491,31 @@
                 "edit"
               ]
             },
-            "description": "Transform highlighted draft text (modes: academic_tone, rephrase, grammar, shorten, expand, summarize)."
+            "description": "Transforms selected text in the editor (options: rephrase, grammar, academic_tone, shorten, expand). Returns transformed markdown text."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Generate Starter Content",
+          "name": "AI Starter Content Generation",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2978,18 +3537,31 @@
                 "generate"
               ]
             },
-            "description": "Generate starter essay/statement content and outlines based on contextual prompt."
+            "description": "Generates starter draft paragraphs or outlines tailored to scholarship prompts, study levels, and field of study."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Conversational Memory RAG Chat Copilot",
+          "name": "AI Copilot Context-Grounded Chat (/editor/ai/chat)",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               },
               {
                 "key": "Content-Type",
@@ -2998,7 +3570,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"message\": \"Can you review the opening of my leadership essay and suggest improvements?\",\n  \"conversationId\": \"{{conversationId}}\",\n  \"pageId\": \"{{pageId}}\",\n  \"pageContext\": \"I really want to get into your university because it is very good and famous.\"\n}"
+              "raw": "{\n  \"message\": \"Can you review the opening of my leadership essay and suggest improvements?\",\n  \"pageContext\": \"I really want to get into your university because it is very good and famous.\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/editor/ai/chat",
@@ -3011,18 +3583,62 @@
                 "chat"
               ]
             },
-            "description": "Interactive AI writing partner with conversational vector memory RAG, candidate profile grounding, and tool calling."
+            "description": "Multi-turn conversational assistant grounded in candidate profile data, document context, and historical conversational memory (RAG). Supports tool calls such as propose_document_edit."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Automatically include conversationId only if it is a valid UUID",
+                  "var convId = pm.collectionVariables.get('conversationId') || pm.environment.get('conversationId');",
+                  "var uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;",
+                  "if (convId && uuidRegex.test(convId)) {",
+                  "    try {",
+                  "        var body = JSON.parse(pm.request.body.raw || '{}');",
+                  "        body.conversationId = convId;",
+                  "        pm.request.body.raw = JSON.stringify(body, null, 2);",
+                  "    } catch (e) {",
+                  "        console.error('Error attaching conversationId:', e);",
+                  "    }",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && jsonData.data.conversationId) {",
+                  "        pm.collectionVariables.set('conversationId', jsonData.data.conversationId);",
+                  "        pm.environment.set('conversationId', jsonData.data.conversationId);",
+                  "    }",
+                  "    if (jsonData.data && jsonData.data.proposals && jsonData.data.proposals.length > 0) {",
+                  "        pm.collectionVariables.set('proposalId', jsonData.data.proposals[0].id);",
+                  "        pm.environment.set('proposalId', jsonData.data.proposals[0].id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "List User Conversations",
+          "name": "List AI Chat Conversations (Session History)",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -3048,7 +3664,7 @@
                 }
               ]
             },
-            "description": "List user conversation sessions with pagination ordered by last activity descending."
+            "description": "Retrieves a paginated list of previous conversational sessions sorted by recency with message counts and preview snippets."
           },
           "response": [
             {
@@ -3088,16 +3704,29 @@
               "_postman_previewlanguage": "json",
               "body": "{\n  \"statusCode\": 200,\n  \"message\": \"OK\",\n  \"data\": {\n    \"items\": [\n      {\n        \"id\": \"3bd69d37-a966-4a53-9f20-3d26fc25f7ce\",\n        \"title\": \"Scholarship Essay Strategy\",\n        \"messageCount\": 6,\n        \"lastMessagePreview\": \"Here is an improved conclusion highlighting your leadership credentials...\",\n        \"createdAt\": \"2026-10-21T08:00:00.000Z\",\n        \"updatedAt\": \"2026-10-21T08:15:30.000Z\"\n      }\n    ],\n    \"meta\": {\n      \"total\": 1,\n      \"page\": 1,\n      \"limit\": 20,\n      \"totalPages\": 1\n    }\n  },\n  \"timestamp\": \"2026-10-21T08:15:30.000Z\"\n}"
             }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
           ]
         },
         {
-          "name": "Get Conversation Message History",
+          "name": "Get AI Conversation Message History (Chronological)",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -3125,7 +3754,7 @@
                 }
               ]
             },
-            "description": "Get chronological message history for a conversation session owned by the authenticated user."
+            "description": "Retrieves the complete message thread for a selected conversation session in chronological order (oldest to newest)."
           },
           "response": [
             {
@@ -3167,16 +3796,29 @@
               "_postman_previewlanguage": "json",
               "body": "{\n  \"statusCode\": 200,\n  \"message\": \"OK\",\n  \"data\": {\n    \"conversationId\": \"3bd69d37-a966-4a53-9f20-3d26fc25f7ce\",\n    \"title\": \"Scholarship Essay Strategy\",\n    \"messages\": [\n      {\n        \"id\": \"52a0c7fe-6ff1-4165-aaf5-b1327f85b525\",\n        \"role\": \"user\",\n        \"content\": \"How can I improve my statement?\",\n        \"createdAt\": \"2026-10-21T08:00:00.000Z\"\n      },\n      {\n        \"id\": \"52a0c7fe-6ff1-4165-aaf5-b1327f85b526\",\n        \"role\": \"assistant\",\n        \"content\": \"I recommend focusing on your specific contribution to the research team.\",\n        \"createdAt\": \"2026-10-21T08:01:00.000Z\"\n      }\n    ],\n    \"meta\": {\n      \"total\": 2,\n      \"page\": 1,\n      \"limit\": 20,\n      \"totalPages\": 1\n    }\n  },\n  \"timestamp\": \"2026-10-21T08:15:30.000Z\"\n}"
             }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
           ]
         },
         {
-          "name": "List Proposals for Draft Page",
+          "name": "List Staged AI Edit Proposals for Page",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -3192,18 +3834,38 @@
                 "{{pageId}}"
               ]
             },
-            "description": "List all staged AI edit proposals for a page (PENDING, ACCEPTED, REJECTED)."
+            "description": "Returns all active/pending AI edit proposals generated by the assistant for the specified draft page."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "    var jsonData = pm.response.json();",
+                  "    if (jsonData.data && Array.isArray(jsonData.data) && jsonData.data.length > 0) {",
+                  "        pm.collectionVariables.set('proposalId', jsonData.data[0].id);",
+                  "        pm.environment.set('proposalId', jsonData.data[0].id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Accept Staged Edit Proposal",
+          "name": "Accept Staged AI Proposal & Apply Patch",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -3219,18 +3881,44 @@
                 "accept"
               ]
             },
-            "description": "Atomically create pre-edit version snapshot, replace text in ProseMirror AST, and mark proposal ACCEPTED."
+            "description": "Accepts an AI-proposed document modification, creates an immutable version checkpoint snapshot, and mutates the draft page content."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var pId = pm.collectionVariables.get('proposalId') || pm.environment.get('proposalId');",
+                  "var uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;",
+                  "if (!pId || !uuidRegex.test(pId)) {",
+                  "    pm.variables.set('proposalId', '00000000-0000-0000-0000-000000000000');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is valid proposal status (200, 400, 404, or 409)\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400, 404, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Reject Staged Edit Proposal",
+          "name": "Reject Staged AI Proposal",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{accessToken}}"
               }
             ],
             "url": {
@@ -3246,9 +3934,289 @@
                 "reject"
               ]
             },
-            "description": "Atomically mark staged proposal REJECTED without modifying draft content."
+            "description": "Rejects an AI proposal and records feedback for future model grounding without altering draft page content."
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "var pId = pm.collectionVariables.get('proposalId') || pm.environment.get('proposalId');",
+                  "var uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;",
+                  "if (!pId || !uuidRegex.test(pId)) {",
+                  "    pm.variables.set('proposalId', '00000000-0000-0000-0000-000000000000');",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is valid proposal status (200, 400, 404, or 409)\", function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 400, 404, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Users (Admin & Profile)",
+      "item": [
+        {
+          "name": "Get User Public Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "profile"
+              ]
+            },
+            "description": "Returns the public profile view for the authenticated user."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Users with Pagination & Filters (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users?page=1&limit=20&search=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Lists all registered users with role and status filters. Restricted to administrators."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User Details by ID (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Retrieves complete account record, roles, and timestamps for a specific user ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update User Role & Status (Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Updates user active status or assigns administrative roles.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"UpdatedFirstName\",\n  \"lastName\": \"UpdatedLastName\",\n  \"isActive\": true\n}"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate / Soft-Delete User (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{accessToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "{{userId}}"
+              ]
+            },
+            "description": "Deactivates a user account and revokes their active authentication tokens."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Storage",
+      "item": [
+        {
+          "name": "Download Local Storage File by Key",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/local-storage/{{fileKey}}?token={{storageToken}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "local-storage",
+                "{{fileKey}}"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{storageToken}}"
+                }
+              ]
+            },
+            "description": "Streams or downloads a file stored on the local filesystem using an HMAC-signed access token."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
@@ -3438,6 +4406,10 @@
       "key": "notificationId",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "opportunityId",
+      "value": ""
     }
   ]
 }

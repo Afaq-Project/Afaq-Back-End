@@ -1,9 +1,13 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
+import { createHash } from 'crypto';
 import { Prisma } from '@prisma/ai-client';
 import { ListOpportunitiesDto } from './dto/list-opportunities.dto';
 import { OpportunitiesRepository } from './opportunities.repository';
@@ -14,11 +18,17 @@ import {
 } from './dto/opportunity-fields.enum';
 import { buildOpportunityWhere } from './opportunity-filter.builder';
 
+const OPPORTUNITIES_CACHE_TTL_MS = 45_000;
+const OPPORTUNITIES_RECENT_CACHE_KEY = 'opp:recent';
+
 @Injectable()
 export class OpportunitiesService {
   private readonly logger = new Logger(OpportunitiesService.name);
 
-  constructor(private readonly repository: OpportunitiesRepository) {}
+  constructor(
+    private readonly repository: OpportunitiesRepository,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+  ) {}
 
   /**
    * Retrieves a paginated list of opportunities based on query parameters.
@@ -89,6 +99,45 @@ export class OpportunitiesService {
     // Where clause building
     const where = buildOpportunityWhere(dto);
 
+    const normalizedDto: Record<string, unknown> = Object.keys(dto)
+      .filter((k) => dto[k as keyof ListOpportunitiesDto] !== undefined)
+      .sort()
+      .reduce<Record<string, unknown>>((acc, key) => {
+        acc[key] = dto[key as keyof ListOpportunitiesDto];
+        return acc;
+      }, {});
+    normalizedDto.page = page;
+    normalizedDto.limit = limit;
+    normalizedDto.sort = sortParam;
+    normalizedDto.fields = selectedFields.join(',');
+    const hash = createHash('sha1')
+      .update(JSON.stringify(normalizedDto))
+      .digest('hex');
+    const cacheKey = `opp:list:${hash}`;
+
+    try {
+      const cached = await this.cacheManager.get<{
+        data: unknown[];
+        meta: {
+          pagination: {
+            total: number;
+            page: number;
+            limit: number;
+            totalPages: number;
+            hasNext: boolean;
+            hasPrev: boolean;
+          };
+        };
+      }>(cacheKey);
+      if (cached) {
+        return cached;
+      }
+    } catch (e: unknown) {
+      this.logger.warn(
+        `Cache get error: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+
     const { data, total } = await this.repository.findMany({
       skip,
       take: limit,
@@ -98,7 +147,7 @@ export class OpportunitiesService {
     });
 
     const totalPages = Math.ceil(total / limit);
-    return {
+    const result = {
       data,
       meta: {
         pagination: {
@@ -111,6 +160,16 @@ export class OpportunitiesService {
         },
       },
     };
+
+    try {
+      await this.cacheManager.set(cacheKey, result, OPPORTUNITIES_CACHE_TTL_MS);
+    } catch (e: unknown) {
+      this.logger.warn(
+        `Cache set error: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+
+    return result;
   }
 
   /**
@@ -167,6 +226,19 @@ export class OpportunitiesService {
   async findTopTen() {
     this.logger.debug('Fetching top 10 recent opportunities');
 
+    try {
+      const cached = await this.cacheManager.get<unknown[]>(
+        OPPORTUNITIES_RECENT_CACHE_KEY,
+      );
+      if (cached) {
+        return cached;
+      }
+    } catch (e: unknown) {
+      this.logger.warn(
+        `Cache get error: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
+
     const select: Record<string, boolean> = {};
     for (const field of OPPORTUNITY_DEFAULT_FIELDS) {
       const camelCaseField = field.replace(/_([a-z])/g, (g) =>
@@ -175,13 +247,25 @@ export class OpportunitiesService {
       select[camelCaseField] = true;
     }
 
-    const { data } = await this.repository.findMany({
+    const data = await this.repository.findManyDataOnly({
       skip: 0,
       take: 10,
       orderBy: { createdAt: 'desc' },
       select,
       where: {},
     });
+
+    try {
+      await this.cacheManager.set(
+        OPPORTUNITIES_RECENT_CACHE_KEY,
+        data,
+        OPPORTUNITIES_CACHE_TTL_MS,
+      );
+    } catch (e: unknown) {
+      this.logger.warn(
+        `Cache set error: ${e instanceof Error ? e.message : String(e)}`,
+      );
+    }
 
     return data;
   }

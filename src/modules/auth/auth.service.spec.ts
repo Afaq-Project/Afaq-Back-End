@@ -14,10 +14,10 @@ import {
 } from '@nestjs/common';
 import { ProfileService } from '../profile/services/profile.service';
 import { RedisService } from '../../redis/redis.service';
-import * as bcrypt from 'bcryptjs';
+import * as bcrypt from 'bcrypt';
 import { MailService } from '../mail/mail.service';
 
-jest.mock('bcryptjs');
+jest.mock('bcrypt');
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -102,13 +102,22 @@ describe('AuthService', () => {
                 }
                 return 0;
               }),
-              pipeline: jest.fn().mockReturnValue({
-                set: jest.fn(),
-                sadd: jest.fn(),
-                expire: jest.fn(),
-                exec: jest.fn(),
-                del: jest.fn(),
-                srem: jest.fn(),
+              pipeline: jest.fn().mockImplementation(() => {
+                const results: Array<[null, unknown]> = [];
+                return {
+                  set: jest.fn(),
+                  sadd: jest.fn(),
+                  expire: jest.fn(),
+                  del: jest.fn(),
+                  srem: jest.fn(),
+                  exists: jest.fn((key: string) => {
+                    results.push([null, key.startsWith('rt:') ? 1 : 0]);
+                  }),
+                  get: jest.fn((key: string) => {
+                    results.push([null, key.startsWith('tv:') ? '1' : null]);
+                  }),
+                  exec: jest.fn().mockResolvedValue(results),
+                };
               }),
               smembers: jest.fn(),
             },

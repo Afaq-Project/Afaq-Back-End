@@ -1,3 +1,5 @@
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 import { JwtService } from '@nestjs/jwt';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { AuthGuard } from '../src/common/guards/auth.guard';
@@ -132,9 +134,11 @@ describe('OpportunitiesController (e2e)', () => {
     await app.close();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
     mockAiPrismaService.cleanedOpportunity.count.mockResolvedValue(0);
+    const cacheManager = app.get<Cache>(CACHE_MANAGER);
+    await cacheManager.clear();
   });
 
   it('No params → 200, response has data: [] (fixture returns empty), meta object present with page, limit, total, pages (FR-001, FR-002, FR-008)', async () => {

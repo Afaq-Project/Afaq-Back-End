@@ -7,7 +7,6 @@ import {
   Param,
   Body,
   Query,
-  UseGuards,
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
@@ -17,7 +16,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DraftTemplatesService } from './draft-templates.service';
 import { CreateTemplateDto } from './dto/create-template.dto';
 
@@ -27,7 +25,6 @@ interface RequestWithUser {
 
 @ApiTags('Draft Templates')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('drafts/templates')
 export class DraftTemplatesController {
   constructor(private readonly templatesService: DraftTemplatesService) {}

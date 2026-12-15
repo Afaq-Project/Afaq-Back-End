@@ -23,7 +23,6 @@ import {
 import { TestResultsService } from '../services/test-results.service';
 import { CreateTestResultDto } from '../dto/create-test-result.dto';
 import { UpdateTestResultDto } from '../dto/update-test-result.dto';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
 import { TestResultOwnershipGuard } from '../guards/test-result-ownership.guard';
 
@@ -33,7 +32,6 @@ interface RequestWithUser {
 
 @ApiTags('profile/test-results')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('profile/test-results')
 export class TestResultsController {
   constructor(private readonly testResultsService: TestResultsService) {}

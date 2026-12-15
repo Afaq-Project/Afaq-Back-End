@@ -3,7 +3,6 @@ import {
   Controller,
   Post,
   Body,
-  UseGuards,
   Req,
   HttpCode,
   HttpStatus,
@@ -14,7 +13,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { AiAssistantService } from '../ai-assistant.service';
 import { AiChatDto } from '../dto/ai-chat.dto';
 
@@ -24,7 +22,6 @@ interface RequestWithUser {
 
 @ApiTags('AI Assistant')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('editor/ai')
 export class AiChatController {
   constructor(private readonly aiService: AiAssistantService) {}

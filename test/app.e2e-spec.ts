@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication, ValidationPipe } from '@nestjs/common';
+import {
+  INestApplication,
+  ValidationPipe,
+  VersioningType,
+} from '@nestjs/common';
 import * as request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
@@ -30,6 +34,7 @@ describe('App (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
     app.setGlobalPrefix('api');
+    app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true }),
     );
@@ -47,8 +52,18 @@ describe('App (e2e)', () => {
   });
 
   describe('Health', () => {
-    it('/api/health (GET) should return 200', () => {
-      return request(app.getHttpServer()).get('/api/health').expect(200);
+    it('/api/v1/health (GET) should return 200 without throttling', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/health')
+        .expect(200);
+      expect(res.headers['x-ratelimit-limit']).toBeUndefined();
+    });
+
+    it('/api/v1/health/ready (GET) should return 200 without throttling', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/health/ready')
+        .expect(200);
+      expect(res.headers['x-ratelimit-limit']).toBeUndefined();
     });
   });
 });

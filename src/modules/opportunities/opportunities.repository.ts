@@ -20,19 +20,15 @@ export class OpportunitiesRepository {
       ]);
       return { total, data };
     } catch (error) {
-      const e = error as Error;
-      this.logger.error(
-        `AI DB failure [${e.constructor.name}]: ${e.message}`,
-        e.stack,
-      );
-      if (
-        e instanceof Prisma.PrismaClientInitializationError ||
-        (e instanceof Prisma.PrismaClientKnownRequestError &&
-          e.code.startsWith('P1'))
-      ) {
-        throw new ServiceUnavailableException('SERVICE_UNAVAILABLE');
-      }
-      throw error;
+      this.handleDbError(error);
+    }
+  }
+
+  async findManyDataOnly(args: Prisma.CleanedOpportunityFindManyArgs) {
+    try {
+      return await this.aiPrisma.cleanedOpportunity.findMany(args);
+    } catch (error) {
+      this.handleDbError(error);
     }
   }
 
@@ -40,19 +36,23 @@ export class OpportunitiesRepository {
     try {
       return await this.aiPrisma.cleanedOpportunity.findUnique(args);
     } catch (error) {
-      const e = error as Error;
-      this.logger.error(
-        `AI DB failure [${e.constructor.name}]: ${e.message}`,
-        e.stack,
-      );
-      if (
-        e instanceof Prisma.PrismaClientInitializationError ||
-        (e instanceof Prisma.PrismaClientKnownRequestError &&
-          e.code.startsWith('P1'))
-      ) {
-        throw new ServiceUnavailableException('SERVICE_UNAVAILABLE');
-      }
-      throw error;
+      this.handleDbError(error);
     }
+  }
+
+  private handleDbError(error: unknown): never {
+    const e = error as Error;
+    this.logger.error(
+      `AI DB failure [${e.constructor.name}]: ${e.message}`,
+      e.stack,
+    );
+    if (
+      e instanceof Prisma.PrismaClientInitializationError ||
+      (e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code.startsWith('P1'))
+    ) {
+      throw new ServiceUnavailableException('SERVICE_UNAVAILABLE');
+    }
+    throw error;
   }
 }

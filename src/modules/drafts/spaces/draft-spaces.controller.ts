@@ -7,7 +7,6 @@ import {
   Delete,
   Param,
   Body,
-  UseGuards,
   Req,
 } from '@nestjs/common';
 import {
@@ -16,7 +15,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DraftSpacesService } from './draft-spaces.service';
 import { CreateSpaceDto } from './dto/create-space.dto';
 import { UpdateSpaceDto } from './dto/update-space.dto';
@@ -27,7 +25,6 @@ interface RequestWithUser {
 
 @ApiTags('Draft Spaces')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('drafts/spaces')
 export class DraftSpacesController {
   constructor(private readonly spacesService: DraftSpacesService) {}

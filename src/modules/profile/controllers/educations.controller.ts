@@ -23,7 +23,6 @@ import {
 import { EducationsService } from '../services/educations.service';
 import { CreateEducationDto } from '../dto/create-education.dto';
 import { UpdateEducationDto } from '../dto/update-education.dto';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
 import { EducationOwnershipGuard } from '../guards/education-ownership.guard';
 
@@ -33,7 +32,6 @@ interface RequestWithUser {
 
 @ApiTags('profile/educations')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('profile/educations')
 export class EducationsController {
   constructor(private readonly educationsService: EducationsService) {}
