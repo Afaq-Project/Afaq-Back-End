@@ -100,6 +100,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Afaq-Project/Afaq-Database-service
+          ref: df9c8a1491e674d3a5a323c46fbb04cac9b542b6
           path: .db-service
 
       - name: Install pnpm

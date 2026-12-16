@@ -3,14 +3,11 @@ import {
   ServiceUnavailableException,
   Logger,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { OpportunityPublicationStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma';
 import { ListMatchesDto } from './dto/list-matches.dto';
 import { buildOpportunityWhere } from '../opportunities/opportunity-filter.builder';
-import {
-  MATCH_SORT_TO_ORDER_BY,
-  INACTIVE_OPPORTUNITY_STATUSES,
-} from './recommendations.constants';
+import { MATCH_SORT_TO_ORDER_BY } from './recommendations.constants';
 import { BRIEF_OPPORTUNITY_SELECT } from '../opportunities/opportunity-brief.mapper';
 
 @Injectable()
@@ -52,6 +49,7 @@ export class RecommendationsRepository {
     }
 
     const opportunityWhere = buildOpportunityWhere(dto);
+    opportunityWhere.publicationStatus = OpportunityPublicationStatus.PUBLISHED;
 
     if (!dto.include_expired) {
       const now = new Date();
@@ -71,9 +69,6 @@ export class RecommendationsRepository {
       } else {
         opportunityWhere.OR = expiredRule.OR;
       }
-      opportunityWhere.publicationStatus = {
-        notIn: INACTIVE_OPPORTUNITY_STATUSES,
-      };
     }
 
     if (Object.keys(opportunityWhere).length > 0) {

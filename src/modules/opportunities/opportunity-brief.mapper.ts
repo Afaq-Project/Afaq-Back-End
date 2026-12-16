@@ -20,7 +20,12 @@ export interface CanonicalOpportunityRecord {
   providerInstitution?: { nameEn: string } | null;
   opportunityType?: { code: string; nameEn: string } | null;
   countries?: Array<{ country?: { nameEn: string } | null }>;
-  cities?: Array<{ city?: { nameEn: string } | null }>;
+  cities?: Array<{
+    city?: {
+      nameEn: string;
+      country?: { nameEn: string } | null;
+    } | null;
+  }>;
   educationLevels?: Array<{
     educationLevel?: { code: string; nameEn: string } | null;
   }>;
@@ -46,6 +51,11 @@ export const BRIEF_OPPORTUNITY_SELECT = {
         select: {
           nameEn: true,
         },
+      },
+    },
+    orderBy: {
+      country: {
+        nameEn: 'asc',
       },
     },
     take: 1,
@@ -98,6 +108,7 @@ export function buildOpportunitySelect(
       case 'country':
         select.countries = {
           select: { country: { select: { nameEn: true } } },
+          orderBy: { country: { nameEn: 'asc' } },
           take: 1,
         };
         break;
@@ -118,11 +129,20 @@ export function buildOpportunitySelect(
         break;
       case 'location':
         select.cities = {
-          select: { city: { select: { nameEn: true } } },
+          select: {
+            city: {
+              select: {
+                nameEn: true,
+                country: { select: { nameEn: true } },
+              },
+            },
+          },
+          orderBy: { city: { nameEn: 'asc' } },
           take: 1,
         };
         select.countries = {
           select: { country: { select: { nameEn: true } } },
+          orderBy: { country: { nameEn: 'asc' } },
           take: 1,
         };
         break;
@@ -207,8 +227,12 @@ export function mapOpportunityFields(
         result.eligibility = opportunity.eligibilityText ?? null;
         break;
       case 'location': {
-        const city = opportunity.cities?.[0]?.city?.nameEn;
-        const country = opportunity.countries?.[0]?.country?.nameEn;
+        const primaryCity = opportunity.cities?.[0]?.city;
+        const city = primaryCity?.nameEn;
+        const country = city
+          ? (primaryCity?.country?.nameEn ??
+            opportunity.countries?.[0]?.country?.nameEn)
+          : opportunity.countries?.[0]?.country?.nameEn;
         const parts = [city, country].filter(Boolean);
         result.location = parts.length > 0 ? parts.join(', ') : null;
         break;

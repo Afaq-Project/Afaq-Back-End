@@ -68,6 +68,10 @@ export class AiMemoryService {
         return [];
       }
 
+      const safeTopK = Number.isFinite(topK)
+        ? Math.min(Math.max(1, Math.floor(topK)), 50)
+        : 5;
+
       const embedding =
         await this.localEmbeddingService.generateEmbedding(query);
       const vectorStr = `[${embedding.join(',')}]`;
@@ -90,7 +94,7 @@ export class AiMemoryService {
         vectorStr,
         conversationId,
         userId,
-        topK,
+        safeTopK,
       );
 
       return (rows || []).map((r) => ({

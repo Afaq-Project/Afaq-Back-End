@@ -49,9 +49,7 @@ export class OpportunitiesService {
       case 'title':
         return { title: sortOrder };
       case 'opportunity_type':
-        return { opportunityType: { nameEn: sortOrder } };
-      case 'country':
-        return { countries: { _count: sortOrder } };
+        return { opportunityType: { code: sortOrder } };
       default:
         return { createdAt: sortOrder };
     }
@@ -108,8 +106,6 @@ export class OpportunitiesService {
       );
     }
 
-    const orderBy = this.buildOrderBy(sortField, sortOrder);
-
     // Where clause building
     const where = buildOpportunityWhere(dto);
 
@@ -152,13 +148,22 @@ export class OpportunitiesService {
       );
     }
 
-    const { data, total } = await this.repository.findMany({
-      skip,
-      take: limit,
-      where,
-      orderBy,
-      select,
-    });
+    const { data, total } =
+      sortField === 'country'
+        ? await this.repository.findManySortedByCountry({
+            skip,
+            take: limit,
+            where,
+            sortOrder,
+            select,
+          })
+        : await this.repository.findMany({
+            skip,
+            take: limit,
+            where,
+            orderBy: this.buildOrderBy(sortField, sortOrder),
+            select,
+          });
 
     const mappedData = data.map((row) =>
       mapOpportunityFields(

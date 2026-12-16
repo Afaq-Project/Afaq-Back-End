@@ -41,7 +41,7 @@ describe('LocalEmbeddingService', () => {
   });
 
   // [OMA-W010-T003] Successful API response returning exactly 384 dimensions
-  it('should return 384 dimensions from Gemini API when call succeeds', async () => {
+  it('should return 384 dimensions from Gemini API and pass API key via x-goog-api-key header', async () => {
     // Arrange
     const sampleVector = Array.from({ length: 384 }, (_, i) =>
       Number(Math.sin(i).toFixed(6)),
@@ -67,11 +67,12 @@ describe('LocalEmbeddingService', () => {
     expect(result).toEqual(sampleVector);
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(global.fetch).toHaveBeenCalledWith(
-      'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=test-gemini-api-key-12345',
+      'https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent',
       expect.objectContaining({
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'x-goog-api-key': 'test-gemini-api-key-12345',
         },
         body: JSON.stringify({
           model: 'models/gemini-embedding-001',
