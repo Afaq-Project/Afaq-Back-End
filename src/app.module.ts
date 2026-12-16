@@ -31,7 +31,6 @@ import { AuthGuard, RolesGuard, IdempotencyGuard } from '@common/guards';
 import { RequestIdMiddleware, IdempotencyMiddleware } from '@common/middleware';
 import { ProfileModule } from './modules/profile/profile.module';
 import { MailModule } from './modules/mail/mail.module';
-import { AiPrismaModule } from './modules/infrastructure/ai-prisma/ai-prisma.module';
 import { OpportunitiesModule } from './modules/opportunities/opportunities.module';
 // [OMA-W002-T007] RecommendationsModule import
 import { RecommendationsModule } from './modules/recommendations/recommendations.module';
@@ -216,7 +215,6 @@ import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 
     // ── Database ─────────────────────────────────
     PrismaModule,
-    AiPrismaModule,
 
     // ── Redis ────────────────────────────────────
     RedisModule,

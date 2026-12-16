@@ -1,9 +1,6 @@
-import { execSync } from 'child_process';
-
 export default function globalSetup() {
+  // Schema migrations and reference seeding are owned by Afaq-Database-service.
   console.log(
-    '\n[Global Setup] Synchronizing database (npx prisma db push)...',
+    '\n[Global Setup] Skipping local prisma db push (schema owned by Afaq-Database-service).',
   );
-  execSync('npx prisma db push', { stdio: 'inherit' });
-  console.log('[Global Setup] Database synchronization complete.');
 }

@@ -1,9 +1,12 @@
-import { MatchScore, CleanedOpportunity } from '@prisma/ai-client';
+import { MatchScore } from '@prisma/client';
 import { MatchDto, MatchWithOpportunityDto } from './dto/match-response.dto';
-import { toBriefOpportunity } from '../opportunities/opportunity-brief.mapper';
+import {
+  CanonicalOpportunityRecord,
+  toBriefOpportunity,
+} from '../opportunities/opportunity-brief.mapper';
 
 type MatchWithOptionalOpp = MatchScore & {
-  opportunity?: Partial<CleanedOpportunity>;
+  opportunity?: CanonicalOpportunityRecord;
 };
 
 export function toMatchDto(
@@ -22,7 +25,7 @@ export function toMatchDto(
       ...base,
       opportunity: toBriefOpportunity(
         match.opportunity,
-      ) as unknown as MatchWithOpportunityDto['opportunity'], // Cast properly without using any
+      ) as unknown as MatchWithOpportunityDto['opportunity'],
     };
   }
 

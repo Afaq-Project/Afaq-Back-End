@@ -2,7 +2,10 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 
-RUN apk add --no-cache openssl libc6-compat
+ARG PRISMA_SCHEMA_REF=ts-v1.0.0
+ENV PRISMA_SCHEMA_REF=${PRISMA_SCHEMA_REF}
+
+RUN apk add --no-cache openssl libc6-compat curl bash
 RUN corepack enable && corepack prepare pnpm@11.22.0 --activate
 
 ENV PNPM_IGNORE_SCRIPTS=true
@@ -12,15 +15,15 @@ COPY package.json pnpm-lock.yaml ./
 # COPY .npmrc .npmrc   # uncomment if you have custom npm registry config
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
-# Generate Prisma client
-COPY prisma ./prisma
-COPY scripts ./scripts
+# Fetch canonical Prisma schema from Afaq-Prisma-Clients and generate client
 ENV PRISMA_SKIP_POSTINSTALL_GENERATE=1
-RUN pnpm prisma:generate
+RUN curl -fsSL "https://raw.githubusercontent.com/Afaq-Project/Afaq-Prisma-Clients/${PRISMA_SCHEMA_REF}/prisma/schema.prisma" -o /app/.schema.prisma \
+  && pnpm exec prisma generate --schema /app/.schema.prisma \
+  && rm -f /app/.schema.prisma
 
 # Build NestJS
 COPY . .
-RUN pnpm run build
+RUN pnpm exec nest build
 
 # -------- runtime --------
 FROM node:22-alpine AS prod
@@ -38,7 +41,6 @@ RUN apk add --no-cache openssl libc6-compat tini su-exec \
 COPY --from=build --chown=nestjs:nodejs /app/node_modules ./node_modules
 
 COPY --from=build --chown=nestjs:nodejs /app/dist ./dist
-COPY --from=build --chown=nestjs:nodejs /app/prisma ./prisma
 COPY --chown=nestjs:nodejs package.json ./
 
 # Create logs and uploads directory (will be fixed by entrypoint if volume mounted)

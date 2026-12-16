@@ -87,19 +87,25 @@ const CONVERSATION_ID = '55555555-5555-4555-8555-555555555555';
 const FULL_OPPORTUNITY = {
   id: OPPORTUNITY_ID,
   title: 'DAAD Research Scholarship',
-  organization: 'DAAD',
-  country: 'Germany',
+  providerInstitution: { nameEn: 'DAAD' },
+  countries: [{ country: { nameEn: 'Germany' } }],
+  cities: [{ city: { nameEn: 'Berlin' } }],
   deadline: new Date('2026-12-31T23:59:59.000Z'),
-  opportunityType: 'scholarship',
+  opportunityType: { code: 'scholarship', nameEn: 'Scholarship' },
   isRemote: false,
   description: 'Fully funded graduate research scholarship in Germany.',
-  eligibility: 'Open to international graduate applicants.',
-  location: 'Berlin, Germany',
-  fundingType: 'fully_funded',
+  eligibilityText: 'Open to international graduate applicants.',
+  fundingDescription: 'fully_funded',
   applicationUrl: 'https://www.daad.de/apply',
   sourceUrl: 'https://www.daad.de/scholarships/research',
-  studyLevels: ['masters', 'phd'],
-  fieldsOfStudy: ['Computer Science', 'Engineering'],
+  educationLevels: [
+    { educationLevel: { code: 'masters', nameEn: 'Masters' } },
+    { educationLevel: { code: 'phd', nameEn: 'PhD' } },
+  ],
+  majors: [
+    { major: { nameEn: 'Computer Science' } },
+    { major: { nameEn: 'Engineering' } },
+  ],
   sourceId: SOURCE_ID,
   createdAt: new Date('2026-01-10T08:00:00.000Z'),
   updatedAt: new Date('2026-01-12T09:30:00.000Z'),
@@ -107,7 +113,7 @@ const FULL_OPPORTUNITY = {
 
 function projectFields(
   record: Record<string, unknown>,
-  select?: Record<string, boolean>,
+  select?: Record<string, unknown>,
 ): Record<string, unknown> {
   if (!select) {
     return { ...record };
@@ -126,7 +132,11 @@ function assertContractSubset(
   expected: unknown,
   location = 'response.body',
 ): void {
-  if (expected !== null && typeof expected === 'object' && !Array.isArray(expected)) {
+  if (
+    expected !== null &&
+    typeof expected === 'object' &&
+    !Array.isArray(expected)
+  ) {
     expect(actual).not.toBeNull();
     expect(typeof actual).toBe('object');
     expect(Array.isArray(actual)).toBe(false);
@@ -172,9 +182,7 @@ describe('Afaq-Back-End Pact API Contract Baseline', () => {
   let contract: PactDocument;
 
   beforeAll(async () => {
-    contract = JSON.parse(
-      fs.readFileSync(PACT_FILE, 'utf-8'),
-    ) as PactDocument;
+    contract = JSON.parse(fs.readFileSync(PACT_FILE, 'utf-8')) as PactDocument;
 
     const mockAuthGuard = new MockAuthGuard();
     const allowGuard: CanActivate = { canActivate: () => true };
@@ -302,21 +310,27 @@ describe('Afaq-Back-End Pact API Contract Baseline', () => {
         {
           provide: OpportunitiesRepository,
           useValue: {
-            findMany: jest.fn().mockImplementation(
-              ({ select }: { select?: Record<string, boolean> }) =>
-                Promise.resolve({
-                  total: 1,
-                  data: [projectFields(FULL_OPPORTUNITY, select)],
-                }),
-            ),
-            findManyDataOnly: jest.fn().mockImplementation(
-              ({ select }: { select?: Record<string, boolean> }) =>
-                Promise.resolve([projectFields(FULL_OPPORTUNITY, select)]),
-            ),
-            findById: jest.fn().mockImplementation(
-              ({ select }: { select?: Record<string, boolean> }) =>
-                Promise.resolve(projectFields(FULL_OPPORTUNITY, select)),
-            ),
+            findMany: jest
+              .fn()
+              .mockImplementation(
+                ({ select }: { select?: Record<string, unknown> }) =>
+                  Promise.resolve({
+                    total: 1,
+                    data: [projectFields(FULL_OPPORTUNITY, select)],
+                  }),
+              ),
+            findManyDataOnly: jest
+              .fn()
+              .mockImplementation(
+                ({ select }: { select?: Record<string, unknown> }) =>
+                  Promise.resolve([projectFields(FULL_OPPORTUNITY, select)]),
+              ),
+            findById: jest
+              .fn()
+              .mockImplementation(
+                ({ select }: { select?: Record<string, unknown> }) =>
+                  Promise.resolve(projectFields(FULL_OPPORTUNITY, select)),
+              ),
           },
         },
         {
@@ -346,9 +360,9 @@ describe('Afaq-Back-End Pact API Contract Baseline', () => {
                   opportunity: {
                     id: FULL_OPPORTUNITY.id,
                     title: FULL_OPPORTUNITY.title,
-                    organization: FULL_OPPORTUNITY.organization,
+                    providerInstitution: FULL_OPPORTUNITY.providerInstitution,
                     deadline: FULL_OPPORTUNITY.deadline,
-                    country: FULL_OPPORTUNITY.country,
+                    countries: FULL_OPPORTUNITY.countries,
                     opportunityType: FULL_OPPORTUNITY.opportunityType,
                     isRemote: FULL_OPPORTUNITY.isRemote,
                   },
@@ -475,16 +489,17 @@ describe('Afaq-Back-End Pact API Contract Baseline', () => {
     const httpServer = app.getHttpServer() as Parameters<typeof request>[0];
 
     for (const interaction of contract.interactions) {
-      const { method, path: reqPath, headers, query, body } =
-        interaction.request;
+      const {
+        method,
+        path: reqPath,
+        headers,
+        query,
+        body,
+      } = interaction.request;
       const expected = interaction.response;
 
       const methodName = method.toLowerCase() as
-        | 'get'
-        | 'post'
-        | 'put'
-        | 'patch'
-        | 'delete';
+        'get' | 'post' | 'put' | 'patch' | 'delete';
       let req = request(httpServer)[methodName](reqPath);
 
       if (query) {

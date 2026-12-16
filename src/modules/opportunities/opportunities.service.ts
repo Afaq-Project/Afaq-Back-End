@@ -8,7 +8,7 @@ import {
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
 import { createHash } from 'crypto';
-import { Prisma } from '@prisma/ai-client';
+import { Prisma } from '@prisma/client';
 import { ListOpportunitiesDto } from './dto/list-opportunities.dto';
 import { OpportunitiesRepository } from './opportunities.repository';
 import {
@@ -17,6 +17,11 @@ import {
   OPPORTUNITY_SORT_WHITELIST,
 } from './dto/opportunity-fields.enum';
 import { buildOpportunityWhere } from './opportunity-filter.builder';
+import {
+  CanonicalOpportunityRecord,
+  buildOpportunitySelect,
+  mapOpportunityFields,
+} from './opportunity-brief.mapper';
 
 const OPPORTUNITIES_CACHE_TTL_MS = 45_000;
 const OPPORTUNITIES_RECENT_CACHE_KEY = 'opp:recent';
@@ -29,6 +34,28 @@ export class OpportunitiesService {
     private readonly repository: OpportunitiesRepository,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {}
+
+  private buildOrderBy(
+    sortField: string,
+    sortOrder: 'asc' | 'desc',
+  ): Prisma.OpportunityOrderByWithRelationInput {
+    switch (sortField) {
+      case 'created_at':
+        return { createdAt: sortOrder };
+      case 'updated_at':
+        return { updatedAt: sortOrder };
+      case 'deadline':
+        return { deadline: sortOrder };
+      case 'title':
+        return { title: sortOrder };
+      case 'opportunity_type':
+        return { opportunityType: { nameEn: sortOrder } };
+      case 'country':
+        return { countries: { _count: sortOrder } };
+      default:
+        return { createdAt: sortOrder };
+    }
+  }
 
   /**
    * Retrieves a paginated list of opportunities based on query parameters.
@@ -60,15 +87,7 @@ export class OpportunitiesService {
       selectedFields = parsedFields;
     }
 
-    const select: Record<string, boolean> = {};
-    for (const field of selectedFields) {
-      // Prisma schema uses camelCase names for fields mapping to DB snake_case columns.
-      // We must convert the API snake_case field to Prisma camelCase field.
-      const camelCaseField = field.replace(/_([a-z])/g, (g) =>
-        g[1].toUpperCase(),
-      );
-      select[camelCaseField] = true;
-    }
+    const select = buildOpportunitySelect(selectedFields);
 
     // Sort parsing
     const sortParam = dto.sort || 'created_at:desc';
@@ -89,12 +108,7 @@ export class OpportunitiesService {
       );
     }
 
-    const camelCaseSortField = sortField.replace(/_([a-z])/g, (g) =>
-      g[1].toUpperCase(),
-    );
-    const orderBy: Prisma.CleanedOpportunityOrderByWithRelationInput = {
-      [camelCaseSortField]: sortOrder,
-    };
+    const orderBy = this.buildOrderBy(sortField, sortOrder);
 
     // Where clause building
     const where = buildOpportunityWhere(dto);
@@ -146,9 +160,16 @@ export class OpportunitiesService {
       select,
     });
 
+    const mappedData = data.map((row) =>
+      mapOpportunityFields(
+        row as unknown as CanonicalOpportunityRecord,
+        selectedFields,
+      ),
+    );
+
     const totalPages = Math.ceil(total / limit);
     const result = {
-      data,
+      data: mappedData,
       meta: {
         pagination: {
           total,
@@ -197,17 +218,11 @@ export class OpportunitiesService {
       selectedFields = parsedFields;
     }
 
-    const select: Record<string, boolean> = {};
-    for (const field of selectedFields) {
-      const camelCaseField = field.replace(/_([a-z])/g, (g) =>
-        g[1].toUpperCase(),
-      );
-      select[camelCaseField] = true;
-    }
+    const select = buildOpportunitySelect(selectedFields);
 
     const opportunity = await this.repository.findById({
-      where: { id },
-      select: select,
+      where: { id, publicationStatus: 'PUBLISHED' },
+      select,
     });
 
     if (!opportunity) {
@@ -217,7 +232,7 @@ export class OpportunitiesService {
       );
     }
 
-    return opportunity;
+    return mapOpportunityFields(opportunity, selectedFields);
   }
 
   /**
@@ -239,21 +254,22 @@ export class OpportunitiesService {
       );
     }
 
-    const select: Record<string, boolean> = {};
-    for (const field of OPPORTUNITY_DEFAULT_FIELDS) {
-      const camelCaseField = field.replace(/_([a-z])/g, (g) =>
-        g[1].toUpperCase(),
-      );
-      select[camelCaseField] = true;
-    }
+    const select = buildOpportunitySelect(OPPORTUNITY_DEFAULT_FIELDS);
 
-    const data = await this.repository.findManyDataOnly({
+    const rawData = await this.repository.findManyDataOnly({
       skip: 0,
       take: 10,
       orderBy: { createdAt: 'desc' },
       select,
-      where: {},
+      where: { publicationStatus: 'PUBLISHED' },
     });
+
+    const data = rawData.map((row) =>
+      mapOpportunityFields(
+        row as unknown as CanonicalOpportunityRecord,
+        OPPORTUNITY_DEFAULT_FIELDS,
+      ),
+    );
 
     try {
       await this.cacheManager.set(
