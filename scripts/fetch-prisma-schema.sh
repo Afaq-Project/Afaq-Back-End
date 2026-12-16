@@ -7,10 +7,10 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 PRISMA_SCHEMA_REF="${PRISMA_SCHEMA_REF:-1a20b57d14d11368083e370b1fad6d1d3b9b7f0f}"
 PRISMA_SCHEMA_SHA256="${PRISMA_SCHEMA_SHA256:-b9036b61f451e706329238863015e589a2f9c6970a2ce2566f3df8ba603ad76b}"
 
-TMP_SCHEMA=""
+TMP_DIR=""
 cleanup() {
-  if [ -n "$TMP_SCHEMA" ] && [ -f "$TMP_SCHEMA" ]; then
-    rm -f "$TMP_SCHEMA"
+  if [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ]; then
+    rm -rf "$TMP_DIR"
   fi
 }
 trap cleanup EXIT
@@ -31,8 +31,9 @@ if [ -n "${PRISMA_SCHEMA_PATH:-}" ]; then
     echo "Error: PRISMA_SCHEMA_PATH does not exist: $PRISMA_SCHEMA_PATH" >&2
     exit 1
   fi
-  # Copy into repo root temp file so Prisma resolves node_modules/@prisma/client from this repo
-  TMP_SCHEMA="$(mktemp "$REPO_ROOT/.prisma-schema.XXXXXX.prisma")"
+  # Copy into repo root temp dir so Prisma resolves node_modules/@prisma/client from this repo
+  TMP_DIR="$(mktemp -d "$REPO_ROOT/.prisma-schema.XXXXXX")"
+  TMP_SCHEMA="$TMP_DIR/schema.prisma"
   cp "$PRISMA_SCHEMA_PATH" "$TMP_SCHEMA"
   SCHEMA_FILE="$TMP_SCHEMA"
   echo "Using local Prisma schema: $PRISMA_SCHEMA_PATH"
@@ -47,7 +48,8 @@ else
   fi
 
   SCHEMA_URL="https://raw.githubusercontent.com/Afaq-Project/Afaq-Prisma-Clients/${PRISMA_SCHEMA_REF}/prisma/schema.prisma"
-  TMP_SCHEMA="$(mktemp "$REPO_ROOT/.prisma-schema.XXXXXX.prisma")"
+  TMP_DIR="$(mktemp -d "$REPO_ROOT/.prisma-schema.XXXXXX")"
+  TMP_SCHEMA="$TMP_DIR/schema.prisma"
   echo "Fetching Prisma schema from $SCHEMA_URL ..."
   curl -fsSL "$SCHEMA_URL" -o "$TMP_SCHEMA"
 
