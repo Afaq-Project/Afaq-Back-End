@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@/prisma';
+import { ListOpportunitiesDto } from './dto/list-opportunities.dto';
+import { buildOpportunitySqlWhere } from './opportunity-filter.builder';
 
 @Injectable()
 export class OpportunitiesRepository {
@@ -28,58 +30,39 @@ export class OpportunitiesRepository {
     skip: number;
     take: number;
     where?: Prisma.OpportunityWhereInput;
+    filters?: Partial<ListOpportunitiesDto>;
     sortOrder: 'asc' | 'desc';
     select: Prisma.OpportunitySelect;
   }) {
     try {
-      const candidates = await this.prisma.opportunity.findMany({
-        where: params.where,
-        select: {
-          id: true,
-          countries: {
-            select: { country: { select: { nameEn: true } } },
-            orderBy: { country: { nameEn: 'asc' } },
-            take: 1,
-          },
-        },
-      });
+      const whereSql = buildOpportunitySqlWhere(params.filters ?? {});
+      const orderDirectionSql =
+        params.sortOrder === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
 
-      const total = candidates.length;
-      if (total === 0) {
-        return { total: 0, data: [] };
-      }
+      const [total, idRows] = await Promise.all([
+        this.prisma.opportunity.count({ where: params.where }),
+        this.prisma.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          SELECT o.id
+          FROM opportunities o
+          LEFT JOIN LATERAL (
+            SELECT c.name_en
+            FROM opportunity_countries oc
+            JOIN countries c ON c.id = oc.country_id
+            WHERE oc.opportunity_id = o.id
+            ORDER BY c.name_en ASC
+            LIMIT 1
+          ) pc ON TRUE
+          WHERE ${whereSql}
+          ORDER BY pc.name_en ${orderDirectionSql} NULLS LAST, o.id ASC
+          LIMIT ${params.take} OFFSET ${params.skip}
+        `),
+      ]);
 
-      const direction = params.sortOrder === 'asc' ? 1 : -1;
-      candidates.sort((a, b) => {
-        const countryA = a.countries[0]?.country?.nameEn ?? null;
-        const countryB = b.countries[0]?.country?.nameEn ?? null;
-
-        if (countryA === null && countryB === null) {
-          return a.id.localeCompare(b.id);
-        }
-        if (countryA === null) {
-          return 1;
-        }
-        if (countryB === null) {
-          return -1;
-        }
-
-        const cmp = countryA.localeCompare(countryB, 'en', {
-          sensitivity: 'base',
-        });
-        if (cmp !== 0) {
-          return cmp * direction;
-        }
-        return a.id.localeCompare(b.id);
-      });
-
-      const pageIds = candidates
-        .slice(params.skip, params.skip + params.take)
-        .map((c) => c.id);
-
-      if (pageIds.length === 0) {
+      if (total === 0 || idRows.length === 0) {
         return { total, data: [] };
       }
+
+      const pageIds = idRows.map((row) => row.id);
 
       const rows = await this.prisma.opportunity.findMany({
         where: { id: { in: pageIds } },
