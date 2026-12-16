@@ -2,6 +2,21 @@ import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ListOpportunitiesDto } from './dto/list-opportunities.dto';
 
+const FUNDING_TYPE_KEYWORD_MAP: Record<string, string> = {
+  full: 'full',
+  fully_funded: 'full',
+  'fully-funded': 'full',
+  'fully funded': 'full',
+  partial: 'partial',
+  partially_funded: 'partial',
+  'partially-funded': 'partial',
+  'partially funded': 'partial',
+  self: 'self',
+  self_funded: 'self',
+  'self-funded': 'self',
+  'self funded': 'self',
+};
+
 /**
  * Builds a Prisma Where clause for filtering canonical PUBLISHED opportunities.
  * Can be reused across modules that need to apply opportunity filters.
@@ -46,10 +61,15 @@ export function buildOpportunityWhere(
     };
   }
   if (dto.funding_type) {
-    where.fundingDescription = {
-      equals: dto.funding_type,
-      mode: 'insensitive',
-    };
+    const trimmed = dto.funding_type.trim();
+    if (trimmed) {
+      const normalizedKey = trimmed.toLowerCase();
+      const keyword = FUNDING_TYPE_KEYWORD_MAP[normalizedKey] ?? trimmed;
+      where.fundingDescription = {
+        contains: keyword,
+        mode: 'insensitive',
+      };
+    }
   }
   if (dto.is_remote !== undefined) {
     where.isRemote = { equals: dto.is_remote };

@@ -6,10 +6,7 @@ import { PrismaService } from '@/prisma';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { ConfigService } from '@nestjs/config';
 import { BadRequestException } from '@nestjs/common';
-import {
-  MAX_LIMIT,
-  INACTIVE_OPPORTUNITY_STATUSES,
-} from './recommendations.constants';
+import { MAX_LIMIT } from './recommendations.constants';
 import { ListMatchesDto } from './dto/list-matches.dto';
 
 describe('RecommendationsService', () => {
@@ -286,7 +283,7 @@ describe('RecommendationsRepository Filters', () => {
       },
     });
     expect(oppWhere.fundingDescription).toEqual({
-      equals: 'Fully Funded',
+      contains: 'full',
       mode: 'insensitive',
     });
     expect(oppWhere.isRemote).toEqual({ equals: true });
@@ -339,9 +336,7 @@ describe('RecommendationsRepository Filters', () => {
       { deadline: null },
       { deadline: { gte: expect.any(Date) } },
     ]);
-    expect(call.where.opportunity.is.publicationStatus).toEqual({
-      notIn: INACTIVE_OPPORTUNITY_STATUSES,
-    });
+    expect(call.where.opportunity.is.publicationStatus).toBe('PUBLISHED');
 
     (prisma.matchScore.findMany as jest.Mock).mockClear();
 

@@ -14,6 +14,9 @@ describe('OpportunitiesService', () => {
 
   const mockRepository = {
     findMany: jest.fn().mockResolvedValue({ data: [], total: 0 }),
+    findManySortedByCountry: jest
+      .fn()
+      .mockResolvedValue({ data: [], total: 0 }),
     findManyDataOnly: jest.fn().mockResolvedValue([]),
     findById: jest.fn().mockResolvedValue({ id: 'some-id' }),
   };
@@ -61,6 +64,7 @@ describe('OpportunitiesService', () => {
             providerInstitution: { select: { nameEn: true } },
             countries: {
               select: { country: { select: { nameEn: true } } },
+              orderBy: { country: { nameEn: 'asc' } },
               take: 1,
             },
             deadline: true,
@@ -73,6 +77,59 @@ describe('OpportunitiesService', () => {
       const callArgs = mockRepository.findMany.mock.calls[0][0];
 
       expect(Object.keys(callArgs.select)).toHaveLength(7);
+    });
+
+    it('sort=country:asc → delegates to findManySortedByCountry with sortOrder asc', async () => {
+      mockRepository.findManySortedByCountry.mockResolvedValueOnce({
+        total: 2,
+        data: [
+          { id: '1', countries: [{ country: { nameEn: 'Austria' } }] },
+          { id: '2', countries: [{ country: { nameEn: 'Germany' } }] },
+        ],
+      });
+
+      const res = await service.findMany({ sort: 'country:asc' });
+
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findManySortedByCountry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 0,
+          take: 20,
+          sortOrder: 'asc',
+          where: expect.objectContaining({ publicationStatus: 'PUBLISHED' }),
+        }),
+      );
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findMany).not.toHaveBeenCalled();
+      expect(res.data).toHaveLength(2);
+      expect((res.data[0] as { country: string }).country).toBe('Austria');
+      expect((res.data[1] as { country: string }).country).toBe('Germany');
+    });
+
+    it('sort=country:desc → delegates to findManySortedByCountry with sortOrder desc', async () => {
+      await service.findMany({ sort: 'country:desc', page: 2, limit: 5 });
+
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findManySortedByCountry).toHaveBeenCalledWith(
+        expect.objectContaining({
+          skip: 5,
+          take: 5,
+          sortOrder: 'desc',
+        }),
+      );
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findMany).not.toHaveBeenCalled();
+    });
+
+    it('sort=opportunity_type:asc → orders by opportunityType.code to match emitted field', async () => {
+      await service.findMany({ sort: 'opportunity_type:asc' });
+
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      expect(repository.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: { opportunityType: { code: 'asc' } },
+        }),
+      );
     });
 
     it('limit=9999 → repository receives take=100 (EC-002)', async () => {
@@ -266,7 +323,9 @@ describe('OpportunitiesService', () => {
         title: 'Test Title',
         providerInstitution: { nameEn: 'DAAD' },
         countries: [{ country: { nameEn: 'Germany' } }],
-        cities: [{ city: { nameEn: 'Berlin' } }],
+        cities: [
+          { city: { nameEn: 'Berlin', country: { nameEn: 'Germany' } } },
+        ],
         deadline: null,
         opportunityType: { code: 'scholarship', nameEn: 'Scholarship' },
         isRemote: false,
