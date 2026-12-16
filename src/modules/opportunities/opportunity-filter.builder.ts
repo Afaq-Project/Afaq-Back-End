@@ -1,14 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
-import { Prisma } from '@prisma/ai-client';
+import { Prisma } from '@prisma/client';
 import { ListOpportunitiesDto } from './dto/list-opportunities.dto';
 
 /**
- * Builds a Prisma Where clause for filtering opportunities.
+ * Builds a Prisma Where clause for filtering canonical PUBLISHED opportunities.
  * Can be reused across modules that need to apply opportunity filters.
  */
 export function buildOpportunityWhere(
   dto: Partial<ListOpportunitiesDto>,
-): Prisma.CleanedOpportunityWhereInput {
+): Prisma.OpportunityWhereInput {
   if (dto.deadline_from && dto.deadline_to) {
     if (new Date(dto.deadline_from) > new Date(dto.deadline_to)) {
       throw new BadRequestException(
@@ -18,16 +18,38 @@ export function buildOpportunityWhere(
     }
   }
 
-  const where: Prisma.CleanedOpportunityWhereInput = {};
+  const where: Prisma.OpportunityWhereInput = {
+    publicationStatus: 'PUBLISHED',
+  };
 
   if (dto.country) {
-    where.country = { equals: dto.country };
+    where.countries = {
+      some: {
+        country: {
+          OR: [
+            { nameEn: { equals: dto.country, mode: 'insensitive' } },
+            { isoCode: { equals: dto.country, mode: 'insensitive' } },
+            { isoCode2: { equals: dto.country, mode: 'insensitive' } },
+          ],
+        },
+      },
+    };
   }
   if (dto.opportunity_type) {
-    where.opportunityType = { equals: dto.opportunity_type };
+    where.opportunityType = {
+      is: {
+        OR: [
+          { code: { equals: dto.opportunity_type, mode: 'insensitive' } },
+          { nameEn: { equals: dto.opportunity_type, mode: 'insensitive' } },
+        ],
+      },
+    };
   }
   if (dto.funding_type) {
-    where.fundingType = { equals: dto.funding_type };
+    where.fundingDescription = {
+      equals: dto.funding_type,
+      mode: 'insensitive',
+    };
   }
   if (dto.is_remote !== undefined) {
     where.isRemote = { equals: dto.is_remote };
@@ -51,7 +73,18 @@ export function buildOpportunityWhere(
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    where.studyLevels = { hasSome: levels };
+    if (levels.length > 0) {
+      where.educationLevels = {
+        some: {
+          educationLevel: {
+            OR: [
+              { code: { in: levels, mode: 'insensitive' } },
+              { nameEn: { in: levels, mode: 'insensitive' } },
+            ],
+          },
+        },
+      };
+    }
   }
 
   if (dto.fields_of_study) {
@@ -59,7 +92,15 @@ export function buildOpportunityWhere(
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    where.fieldsOfStudy = { hasSome: fields };
+    if (fields.length > 0) {
+      where.majors = {
+        some: {
+          major: {
+            nameEn: { in: fields, mode: 'insensitive' },
+          },
+        },
+      };
+    }
   }
 
   if (dto.q) {

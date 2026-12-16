@@ -6,6 +6,7 @@ set -e
 # - Auto-fix log directory permissions
 # - Works with volume mounts
 # - Runs app as non-root user (nestjs)
+# Note: Database migrations and seeding are owned by Afaq-Database-service.
 # ============================================
 
 LOGS_DIR="/app/logs"
@@ -13,13 +14,6 @@ UPLOADS_DIR="/app/uploads"
 APP_USER="nestjs"
 APP_UID=1001
 APP_GID=1001
-
-
-echo "Running Prisma migrations..."
-npx prisma migrate deploy
-
-echo "Running Prisma seed..."
-npx prisma db seed
 
 # Fix directories permissions (runs as root initially)
 if [ "$(id -u)" = "0" ]; then

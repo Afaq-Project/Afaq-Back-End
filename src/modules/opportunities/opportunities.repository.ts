@@ -3,20 +3,20 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/ai-client';
-import { AiPrismaService } from '../infrastructure/ai-prisma/ai-prisma.service';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '@/prisma';
 
 @Injectable()
 export class OpportunitiesRepository {
   private readonly logger = new Logger(OpportunitiesRepository.name);
 
-  constructor(private readonly aiPrisma: AiPrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
-  async findMany(args: Prisma.CleanedOpportunityFindManyArgs) {
+  async findMany(args: Prisma.OpportunityFindManyArgs) {
     try {
       const [total, data] = await Promise.all([
-        this.aiPrisma.cleanedOpportunity.count({ where: args.where }),
-        this.aiPrisma.cleanedOpportunity.findMany(args),
+        this.prisma.opportunity.count({ where: args.where }),
+        this.prisma.opportunity.findMany(args),
       ]);
       return { total, data };
     } catch (error) {
@@ -24,17 +24,17 @@ export class OpportunitiesRepository {
     }
   }
 
-  async findManyDataOnly(args: Prisma.CleanedOpportunityFindManyArgs) {
+  async findManyDataOnly(args: Prisma.OpportunityFindManyArgs) {
     try {
-      return await this.aiPrisma.cleanedOpportunity.findMany(args);
+      return await this.prisma.opportunity.findMany(args);
     } catch (error) {
       this.handleDbError(error);
     }
   }
 
-  async findById(args: Prisma.CleanedOpportunityFindUniqueArgs) {
+  async findById(args: Prisma.OpportunityFindUniqueArgs) {
     try {
-      return await this.aiPrisma.cleanedOpportunity.findUnique(args);
+      return await this.prisma.opportunity.findUnique(args);
     } catch (error) {
       this.handleDbError(error);
     }
@@ -43,7 +43,7 @@ export class OpportunitiesRepository {
   private handleDbError(error: unknown): never {
     const e = error as Error;
     this.logger.error(
-      `AI DB failure [${e.constructor.name}]: ${e.message}`,
+      `Opportunities DB failure [${e.constructor.name}]: ${e.message}`,
       e.stack,
     );
     if (

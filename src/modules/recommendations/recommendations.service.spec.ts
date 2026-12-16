@@ -2,7 +2,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { RecommendationsService } from './recommendations.service';
 import { RecommendationsRepository } from './recommendations.repository';
-import { AiPrismaService } from '../infrastructure/ai-prisma/ai-prisma.service';
+import { PrismaService } from '@/prisma';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { ConfigService } from '@nestjs/config';
 import { BadRequestException } from '@nestjs/common';
@@ -230,20 +230,21 @@ describe('RecommendationsService', () => {
 
 describe('RecommendationsRepository Filters', () => {
   let repository: RecommendationsRepository;
-  let aiPrisma: jest.Mocked<AiPrismaService>;
+  let prisma: jest.Mocked<PrismaService>;
 
   beforeEach(() => {
-    aiPrisma = {
+    prisma = {
       matchScore: {
         findMany: jest.fn(),
         count: jest.fn(),
       },
-    } as unknown as jest.Mocked<AiPrismaService>;
-    repository = new RecommendationsRepository(aiPrisma);
+    } as unknown as jest.Mocked<PrismaService>;
+    repository = new RecommendationsRepository(prisma);
   });
+
   it('should build where clause for each filter and multi-filter AND', async () => {
-    (aiPrisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
-    (aiPrisma.matchScore.count as jest.Mock).mockResolvedValue(0);
+    (prisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.matchScore.count as jest.Mock).mockResolvedValue(0);
 
     const dto = {
       country: 'USA',
@@ -259,18 +260,54 @@ describe('RecommendationsRepository Filters', () => {
 
     await repository.findMatches('user1', dto, 10, 0);
 
-    const call = (aiPrisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
+    const call = (prisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
     expect(call.where).toBeDefined();
     expect(call.where.opportunity).toBeDefined();
     const oppWhere = call.where.opportunity.is;
 
-    expect(oppWhere.country).toEqual({ equals: 'USA' });
-    expect(oppWhere.opportunityType).toEqual({ equals: 'Scholarship' });
-    expect(oppWhere.fundingType).toEqual({ equals: 'Fully Funded' });
+    expect(oppWhere.publicationStatus).toBe('PUBLISHED');
+    expect(oppWhere.countries).toEqual({
+      some: {
+        country: {
+          OR: [
+            { nameEn: { equals: 'USA', mode: 'insensitive' } },
+            { isoCode: { equals: 'USA', mode: 'insensitive' } },
+            { isoCode2: { equals: 'USA', mode: 'insensitive' } },
+          ],
+        },
+      },
+    });
+    expect(oppWhere.opportunityType).toEqual({
+      is: {
+        OR: [
+          { code: { equals: 'Scholarship', mode: 'insensitive' } },
+          { nameEn: { equals: 'Scholarship', mode: 'insensitive' } },
+        ],
+      },
+    });
+    expect(oppWhere.fundingDescription).toEqual({
+      equals: 'Fully Funded',
+      mode: 'insensitive',
+    });
     expect(oppWhere.isRemote).toEqual({ equals: true });
     expect(oppWhere.sourceId).toEqual({ equals: 'src1' });
-    expect(oppWhere.studyLevels).toEqual({ hasSome: ['Bachelors', 'Masters'] });
-    expect(oppWhere.fieldsOfStudy).toEqual({ hasSome: ['CS', 'IT'] });
+    expect(oppWhere.educationLevels).toEqual({
+      some: {
+        educationLevel: {
+          OR: [
+            { code: { in: ['Bachelors', 'Masters'], mode: 'insensitive' } },
+            { nameEn: { in: ['Bachelors', 'Masters'], mode: 'insensitive' } },
+          ],
+        },
+      },
+    });
+    expect(oppWhere.majors).toEqual({
+      some: {
+        major: {
+          nameEn: { in: ['CS', 'IT'], mode: 'insensitive' },
+        },
+      },
+    });
     expect(oppWhere.OR).toEqual([
       { title: { contains: 'search term', mode: 'insensitive' } },
       { description: { contains: 'search term', mode: 'insensitive' } },
@@ -292,80 +329,80 @@ describe('RecommendationsRepository Filters', () => {
   });
 
   it('should handle expired/inactive default vs include_expired=true', async () => {
-    (aiPrisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
-    (aiPrisma.matchScore.count as jest.Mock).mockResolvedValue(0);
+    (prisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.matchScore.count as jest.Mock).mockResolvedValue(0);
 
     // Default (include_expired = false)
     await repository.findMatches('user1', {}, 10, 0);
-    let call = (aiPrisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
+    let call = (prisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
     expect(call.where.opportunity.is.OR).toEqual([
       { deadline: null },
       { deadline: { gte: expect.any(Date) } },
     ]);
-    expect(call.where.opportunity.is.status).toEqual({
+    expect(call.where.opportunity.is.publicationStatus).toEqual({
       notIn: INACTIVE_OPPORTUNITY_STATUSES,
     });
 
-    (aiPrisma.matchScore.findMany as jest.Mock).mockClear();
+    (prisma.matchScore.findMany as jest.Mock).mockClear();
 
-    // Include expired
+    // Include expired (still restricts to PUBLISHED opportunities)
     await repository.findMatches('user1', { include_expired: true }, 10, 0);
-    call = (aiPrisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
-    expect(call.where.opportunity).toBeUndefined(); // No other filters
+    call = (prisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
+    expect(call.where.opportunity).toEqual({
+      is: { publicationStatus: 'PUBLISHED' },
+    });
   });
 
   it('should handle null deadline correctly (part of default active rule)', async () => {
-    (aiPrisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
-    (aiPrisma.matchScore.count as jest.Mock).mockResolvedValue(0);
+    (prisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.matchScore.count as jest.Mock).mockResolvedValue(0);
     await repository.findMatches('user1', {}, 10, 0);
-    const call = (aiPrisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
+    const call = (prisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
     expect(call.where.opportunity.is.OR).toContainEqual({ deadline: null });
   });
 
   it('should handle orphan handling by not returning matches where opportunity is missing if filtered', async () => {
-    // Or just test that relation filter "opportunity: { is: ... }" handles it
-    (aiPrisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
-    (aiPrisma.matchScore.count as jest.Mock).mockResolvedValue(0);
+    (prisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
+    (prisma.matchScore.count as jest.Mock).mockResolvedValue(0);
     await repository.findMatches('user1', { country: 'USA' }, 10, 0);
-    const call = (aiPrisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
+    const call = (prisma.matchScore.findMany as jest.Mock).mock.calls[0][0];
     expect(call.where.opportunity).toBeDefined();
   });
 
   // [OMA-W001-T002] (logic) test zero and null score exclusions
   describe('score_pct filtering and exclusions', () => {
     it('should always exclude score_pct <= 0 or null by default (gt: 0)', async () => {
-      (aiPrisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
-      (aiPrisma.matchScore.count as jest.Mock).mockResolvedValue(0);
+      (prisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
+      (prisma.matchScore.count as jest.Mock).mockResolvedValue(0);
 
       await repository.findMatches('user1', {}, 10, 0);
 
-      const findManyCall = (aiPrisma.matchScore.findMany as jest.Mock).mock
+      const findManyCall = (prisma.matchScore.findMany as jest.Mock).mock
         .calls[0][0];
-      const countCall = (aiPrisma.matchScore.count as jest.Mock).mock
-        .calls[0][0];
+      const countCall = (prisma.matchScore.count as jest.Mock).mock.calls[0][0];
 
       expect(findManyCall.where.scorePct).toEqual({ gt: 0 });
       expect(countCall.where.scorePct).toEqual({ gt: 0 });
     });
 
     it('should set gte to max(min_score, 1) when min_score is provided', async () => {
-      (aiPrisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
-      (aiPrisma.matchScore.count as jest.Mock).mockResolvedValue(0);
+      (prisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
+      (prisma.matchScore.count as jest.Mock).mockResolvedValue(0);
 
       await repository.findMatches('user1', { min_score: 50 }, 10, 0);
 
-      const findManyCall = (aiPrisma.matchScore.findMany as jest.Mock).mock
+      const findManyCall = (prisma.matchScore.findMany as jest.Mock).mock
         .calls[0][0];
       expect(findManyCall.where.scorePct).toEqual({ gt: 0, gte: 50 });
     });
 
     it('should apply gt: 0 in findMatchesWithOpportunity query as well', async () => {
-      (aiPrisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
-      (aiPrisma.matchScore.count as jest.Mock).mockResolvedValue(0);
+      (prisma.matchScore.findMany as jest.Mock).mockResolvedValue([]);
+      (prisma.matchScore.count as jest.Mock).mockResolvedValue(0);
 
       await repository.findMatchesWithOpportunity('user1', {}, 10, 0);
 
-      const findManyCall = (aiPrisma.matchScore.findMany as jest.Mock).mock
+      const findManyCall = (prisma.matchScore.findMany as jest.Mock).mock
         .calls[0][0];
       expect(findManyCall.where.scorePct).toEqual({ gt: 0 });
     });

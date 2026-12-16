@@ -3,8 +3,8 @@ import {
   ServiceUnavailableException,
   Logger,
 } from '@nestjs/common';
-import { AiPrismaService } from '../infrastructure/ai-prisma/ai-prisma.service';
-import { Prisma } from '@prisma/ai-client';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '@/prisma';
 import { ListMatchesDto } from './dto/list-matches.dto';
 import { buildOpportunityWhere } from '../opportunities/opportunity-filter.builder';
 import {
@@ -17,7 +17,7 @@ import { BRIEF_OPPORTUNITY_SELECT } from '../opportunities/opportunity-brief.map
 export class RecommendationsRepository {
   private readonly logger = new Logger(RecommendationsRepository.name);
 
-  constructor(private readonly aiPrisma: AiPrismaService) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   private handlePrismaError(error: unknown) {
     if (
@@ -25,7 +25,7 @@ export class RecommendationsRepository {
       (error instanceof Prisma.PrismaClientKnownRequestError &&
         error.code.startsWith('P1'))
     ) {
-      this.logger.error('AI Database connection error', error);
+      this.logger.error('Database connection error', error);
       throw new ServiceUnavailableException('SERVICE_UNAVAILABLE');
     }
     throw error;
@@ -55,13 +55,13 @@ export class RecommendationsRepository {
 
     if (!dto.include_expired) {
       const now = new Date();
-      const expiredRule = {
+      const expiredRule: Prisma.OpportunityWhereInput = {
         OR: [{ deadline: null }, { deadline: { gte: now } }],
       };
 
       if (opportunityWhere.OR) {
         opportunityWhere.AND = opportunityWhere.AND || [];
-        (opportunityWhere.AND as Prisma.CleanedOpportunityWhereInput[]).push(
+        (opportunityWhere.AND as Prisma.OpportunityWhereInput[]).push(
           expiredRule,
           {
             OR: opportunityWhere.OR,
@@ -71,7 +71,9 @@ export class RecommendationsRepository {
       } else {
         opportunityWhere.OR = expiredRule.OR;
       }
-      opportunityWhere.status = { notIn: INACTIVE_OPPORTUNITY_STATUSES };
+      opportunityWhere.publicationStatus = {
+        notIn: INACTIVE_OPPORTUNITY_STATUSES,
+      };
     }
 
     if (Object.keys(opportunityWhere).length > 0) {
@@ -94,7 +96,7 @@ export class RecommendationsRepository {
 
     try {
       const [data, total] = await Promise.all([
-        this.aiPrisma.matchScore.findMany({
+        this.prisma.matchScore.findMany({
           where,
           orderBy,
           take: limit,
@@ -107,7 +109,7 @@ export class RecommendationsRepository {
             calculatedAt: true,
           },
         }),
-        this.aiPrisma.matchScore.count({ where }),
+        this.prisma.matchScore.count({ where }),
       ]);
       return { data, total };
     } catch (error) {
@@ -129,7 +131,7 @@ export class RecommendationsRepository {
 
     try {
       const [data, total] = await Promise.all([
-        this.aiPrisma.matchScore.findMany({
+        this.prisma.matchScore.findMany({
           where,
           orderBy,
           take: limit,
@@ -145,7 +147,7 @@ export class RecommendationsRepository {
             },
           },
         }),
-        this.aiPrisma.matchScore.count({ where }),
+        this.prisma.matchScore.count({ where }),
       ]);
       return { data, total };
     } catch (error) {

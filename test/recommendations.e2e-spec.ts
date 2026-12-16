@@ -1,5 +1,5 @@
 import * as fs from 'fs';
-import { Prisma } from '@prisma/ai-client';
+import { Prisma } from '@prisma/client';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   INestApplication,
@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { AiPrismaService } from '../src/modules/infrastructure/ai-prisma/ai-prisma.service';
+import { PrismaService } from '../src/prisma/prisma.service';
 import { AuthGuard } from '../src/common/guards/auth.guard';
 import { JwtService } from '@nestjs/jwt';
 import { AuthService } from '../src/modules/auth/auth.service';
@@ -18,7 +18,7 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 describe('RecommendationsController (e2e)', () => {
   let app: INestApplication;
 
-  const mockAiPrismaService = {
+  const mockPrismaService = {
     matchScore: {
       count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn().mockResolvedValue([]),
@@ -60,8 +60,8 @@ describe('RecommendationsController (e2e)', () => {
         set: jest.fn().mockResolvedValue(undefined),
         del: jest.fn().mockResolvedValue(undefined),
       })
-      .overrideProvider(AiPrismaService)
-      .useValue(mockAiPrismaService)
+      .overrideProvider(PrismaService)
+      .useValue(mockPrismaService)
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -84,8 +84,8 @@ describe('RecommendationsController (e2e)', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockAiPrismaService.matchScore.count.mockResolvedValue(0);
-    mockAiPrismaService.matchScore.findMany.mockResolvedValue([]);
+    mockPrismaService.matchScore.count.mockResolvedValue(0);
+    mockPrismaService.matchScore.findMany.mockResolvedValue([]);
     mockUser.id = 'user-1';
   });
 
@@ -117,12 +117,11 @@ describe('RecommendationsController (e2e)', () => {
       .set('Authorization', 'Bearer fake-token')
       .expect(200);
 
-    expect(mockAiPrismaService.matchScore.count).toHaveBeenCalled();
-    const countCall = mockAiPrismaService.matchScore.count.mock.calls[0][0];
+    expect(mockPrismaService.matchScore.count).toHaveBeenCalled();
+    const countCall = mockPrismaService.matchScore.count.mock.calls[0][0];
     expect(countCall.where.userId.equals).toBe('user-2');
 
-    const findManyCall =
-      mockAiPrismaService.matchScore.findMany.mock.calls[0][0];
+    const findManyCall = mockPrismaService.matchScore.findMany.mock.calls[0][0];
     expect(findManyCall.where.userId.equals).toBe('user-2');
   });
 
@@ -182,21 +181,21 @@ describe('RecommendationsController (e2e)', () => {
           calculatedAt: new Date().toISOString(),
         },
       ];
-      mockAiPrismaService.matchScore.count.mockResolvedValueOnce(1);
-      mockAiPrismaService.matchScore.findMany.mockResolvedValueOnce(mockData);
+      mockPrismaService.matchScore.count.mockResolvedValueOnce(1);
+      mockPrismaService.matchScore.findMany.mockResolvedValueOnce(mockData);
 
       const res = await request(app.getHttpServer())
         .get('/api/v1/recommendations/matches')
         .set('Authorization', 'Bearer fake-token')
         .expect(200);
 
-      expect(mockAiPrismaService.matchScore.findMany).toHaveBeenCalled();
+      expect(mockPrismaService.matchScore.findMany).toHaveBeenCalled();
       const findManyCall =
-        mockAiPrismaService.matchScore.findMany.mock.calls[0][0];
+        mockPrismaService.matchScore.findMany.mock.calls[0][0];
       expect(findManyCall.where.scorePct).toEqual({ gt: 0 });
 
-      expect(mockAiPrismaService.matchScore.count).toHaveBeenCalled();
-      const countCall = mockAiPrismaService.matchScore.count.mock.calls[0][0];
+      expect(mockPrismaService.matchScore.count).toHaveBeenCalled();
+      const countCall = mockPrismaService.matchScore.count.mock.calls[0][0];
       expect(countCall.where.scorePct).toEqual({ gt: 0 });
 
       expect(res.body.data).toHaveLength(1);
@@ -207,7 +206,7 @@ describe('RecommendationsController (e2e)', () => {
 
   describe('US2: Filter matches by opportunity attributes', () => {
     it('filters change totals', async () => {
-      mockAiPrismaService.matchScore.count.mockResolvedValueOnce(5);
+      mockPrismaService.matchScore.count.mockResolvedValueOnce(5);
       const mockData = Array(5).fill({
         opportunityId: 'opp-1',
         scorePct: 90,
@@ -215,7 +214,7 @@ describe('RecommendationsController (e2e)', () => {
         calculationVersion: 1,
         calculatedAt: new Date().toISOString(),
       });
-      mockAiPrismaService.matchScore.findMany.mockResolvedValueOnce(mockData);
+      mockPrismaService.matchScore.findMany.mockResolvedValueOnce(mockData);
 
       const res = await request(app.getHttpServer())
         .get('/api/v1/recommendations/matches?country=USA&is_remote=true')
@@ -225,16 +224,26 @@ describe('RecommendationsController (e2e)', () => {
       expect(res.body.meta.total).toBe(5);
       expect(res.body.data.length).toBe(5);
 
-      expect(mockAiPrismaService.matchScore.count).toHaveBeenCalled();
-      const countCall = mockAiPrismaService.matchScore.count.mock.calls[0][0];
+      expect(mockPrismaService.matchScore.count).toHaveBeenCalled();
+      const countCall = mockPrismaService.matchScore.count.mock.calls[0][0];
       expect(countCall.where.opportunity).toBeDefined();
-      expect(countCall.where.opportunity.is.country.equals).toBe('USA');
+      expect(countCall.where.opportunity.is.countries).toEqual({
+        some: {
+          country: {
+            OR: [
+              { nameEn: { equals: 'USA', mode: 'insensitive' } },
+              { isoCode: { equals: 'USA', mode: 'insensitive' } },
+              { isoCode2: { equals: 'USA', mode: 'insensitive' } },
+            ],
+          },
+        },
+      });
       expect(countCall.where.opportunity.is.isRemote.equals).toBe(true);
     });
 
     it('no opportunity fields leak on filtered requests', async () => {
-      mockAiPrismaService.matchScore.count.mockResolvedValueOnce(1);
-      mockAiPrismaService.matchScore.findMany.mockResolvedValueOnce([
+      mockPrismaService.matchScore.count.mockResolvedValueOnce(1);
+      mockPrismaService.matchScore.findMany.mockResolvedValueOnce([
         {
           opportunityId: 'opp-1',
           scorePct: 90,
@@ -250,15 +259,14 @@ describe('RecommendationsController (e2e)', () => {
         .expect(200);
 
       expect(res.body.data.length).toBe(1);
-      // Data should NOT contain 'opportunity' or 'title'
       expect(res.body.data[0]).not.toHaveProperty('opportunity');
       expect(res.body.data[0]).not.toHaveProperty('title');
       expect(res.body.data[0]).toHaveProperty('opportunity_id', 'opp-1');
     });
 
     it('SQL-metacharacter q does not crash', async () => {
-      mockAiPrismaService.matchScore.count.mockResolvedValueOnce(0);
-      mockAiPrismaService.matchScore.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.matchScore.count.mockResolvedValueOnce(0);
+      mockPrismaService.matchScore.findMany.mockResolvedValueOnce([]);
 
       const res = await request(app.getHttpServer())
         .get(
@@ -269,7 +277,7 @@ describe('RecommendationsController (e2e)', () => {
 
       expect(res.body.meta.total).toBe(0);
 
-      const countCall = mockAiPrismaService.matchScore.count.mock.calls[0][0];
+      const countCall = mockPrismaService.matchScore.count.mock.calls[0][0];
       expect(countCall.where.opportunity.is.AND[1].OR).toContainEqual({
         title: {
           contains: '%; DROP TABLE opportunities;',
@@ -281,8 +289,8 @@ describe('RecommendationsController (e2e)', () => {
 
   describe('US3: Personalized list with brief opportunity info (Endpoint 2)', () => {
     it('GET /api/v1/recommendations/matches-with-opportunities -> returns exactly 7 keys for opportunity', async () => {
-      mockAiPrismaService.matchScore.count.mockResolvedValueOnce(1);
-      mockAiPrismaService.matchScore.findMany.mockResolvedValueOnce([
+      mockPrismaService.matchScore.count.mockResolvedValueOnce(1);
+      mockPrismaService.matchScore.findMany.mockResolvedValueOnce([
         {
           opportunityId: 'opp-1',
           scorePct: 90,
@@ -292,14 +300,13 @@ describe('RecommendationsController (e2e)', () => {
           opportunity: {
             id: 'opp-1',
             title: 'Test Opp',
-            organization: null,
+            providerInstitution: null,
             deadline: null,
-            country: 'USA',
-            opportunityType: 'Scholarship',
+            countries: [{ country: { nameEn: 'USA' } }],
+            opportunityType: { code: 'scholarship', nameEn: 'Scholarship' },
             isRemote: true,
-            // the mapper should strip out other keys
             description: 'Full description',
-            eligibility: 'Eligibility details',
+            eligibilityText: 'Eligibility details',
           },
         },
       ]);
@@ -314,12 +321,8 @@ describe('RecommendationsController (e2e)', () => {
       expect(match).toHaveProperty('opportunity');
 
       const oppKeys = Object.keys(match.opportunity).sort();
-      // Exactly 7 keys: id, title, organization, deadline, country, type, remote
-      // Wait, is it type or opportunity_type? Let's assume standard mapped fields from toBriefOpportunity
-      // The keys should match the spec exactly 7 keys
       expect(oppKeys).toHaveLength(7);
 
-      // We expect nulls to be preserved
       expect(match.opportunity.organization).toBeNull();
       expect(match.opportunity.deadline).toBeNull();
     });
@@ -335,10 +338,10 @@ describe('RecommendationsController (e2e)', () => {
           opportunity: {
             id: 'opp-2',
             title: 'Opp2',
-            organization: 'Org',
+            providerInstitution: { nameEn: 'Org' },
             deadline: new Date().toISOString(),
-            country: 'UK',
-            opportunityType: 'Job',
+            countries: [{ country: { nameEn: 'UK' } }],
+            opportunityType: { code: 'job', nameEn: 'Job' },
             isRemote: false,
           },
         },
@@ -351,10 +354,10 @@ describe('RecommendationsController (e2e)', () => {
           opportunity: {
             id: 'opp-1',
             title: 'Opp1',
-            organization: 'Org',
+            providerInstitution: { nameEn: 'Org' },
             deadline: new Date().toISOString(),
-            country: 'USA',
-            opportunityType: 'Scholarship',
+            countries: [{ country: { nameEn: 'USA' } }],
+            opportunityType: { code: 'scholarship', nameEn: 'Scholarship' },
             isRemote: true,
           },
         },
@@ -362,17 +365,15 @@ describe('RecommendationsController (e2e)', () => {
 
       const query = '?country=USA&is_remote=true&min_score=50';
 
-      // Mock for endpoint 1
-      mockAiPrismaService.matchScore.count.mockResolvedValueOnce(2);
-      mockAiPrismaService.matchScore.findMany.mockResolvedValueOnce(mockData);
+      mockPrismaService.matchScore.count.mockResolvedValueOnce(2);
+      mockPrismaService.matchScore.findMany.mockResolvedValueOnce(mockData);
       const res1 = await request(app.getHttpServer())
         .get('/api/v1/recommendations/matches' + query)
         .set('Authorization', 'Bearer fake-token')
         .expect(200);
 
-      // Mock for endpoint 2
-      mockAiPrismaService.matchScore.count.mockResolvedValueOnce(2);
-      mockAiPrismaService.matchScore.findMany.mockResolvedValueOnce(mockData);
+      mockPrismaService.matchScore.count.mockResolvedValueOnce(2);
+      mockPrismaService.matchScore.findMany.mockResolvedValueOnce(mockData);
       const res2 = await request(app.getHttpServer())
         .get('/api/v1/recommendations/matches-with-opportunities' + query)
         .set('Authorization', 'Bearer fake-token')
@@ -399,9 +400,8 @@ describe('RecommendationsController (e2e)', () => {
 
   describe('Phase 6: Security and Cross-Cutting (ST-005 - ST-014)', () => {
     it('ST-005: Cache cross-user isolation (User A does not see User B cache)', async () => {
-      // Mock db returns 1 item for user-a
-      mockAiPrismaService.matchScore.count.mockResolvedValueOnce(1);
-      mockAiPrismaService.matchScore.findMany.mockResolvedValueOnce([
+      mockPrismaService.matchScore.count.mockResolvedValueOnce(1);
+      mockPrismaService.matchScore.findMany.mockResolvedValueOnce([
         {
           opportunityId: 'opp-a',
           scorePct: 90,
@@ -413,11 +413,10 @@ describe('RecommendationsController (e2e)', () => {
 
       await request(app.getHttpServer())
         .get('/api/v1/recommendations/matches')
-        .set('Authorization', 'Bearer fake-token-user-a') // JWT guard usually mocks user based on token, let's assume standard test mock
+        .set('Authorization', 'Bearer fake-token-user-a')
         .expect(200);
 
-      // We expect the mock to be called once
-      expect(mockAiPrismaService.matchScore.findMany).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.matchScore.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('ST-006: Static no-write scan - ensure no mutation methods in service/repo', () => {
@@ -441,8 +440,7 @@ describe('RecommendationsController (e2e)', () => {
     });
 
     it('ST-008: Log secrecy - ensure no PII in logs on errors', async () => {
-      // simulate an error
-      mockAiPrismaService.matchScore.findMany.mockRejectedValueOnce(
+      mockPrismaService.matchScore.findMany.mockRejectedValueOnce(
         new Prisma.PrismaClientInitializationError('DB_ERROR', '1.0', 'P1001'),
       );
 
@@ -451,7 +449,6 @@ describe('RecommendationsController (e2e)', () => {
         .set('Authorization', 'Bearer fake-token')
         .expect(503);
 
-      // we check that the error message doesn't leak PII or DB details
       expect(res.body.message).toBe('SERVICE_UNAVAILABLE');
       expect(res.body).not.toHaveProperty('stack');
     });

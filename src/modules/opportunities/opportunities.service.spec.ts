@@ -45,7 +45,7 @@ describe('OpportunitiesService', () => {
   });
 
   describe('findMany', () => {
-    it('Default params → skip=0, take=20, orderBy: { createdAt: desc }, 7-field select (EC-001)', async () => {
+    it('Default params → skip=0, take=20, orderBy: { createdAt: desc }, 7-field canonical select (EC-001)', async () => {
       await service.findMany({});
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
@@ -54,13 +54,17 @@ describe('OpportunitiesService', () => {
           skip: 0,
           take: 20,
           orderBy: { createdAt: 'desc' },
+          where: expect.objectContaining({ publicationStatus: 'PUBLISHED' }),
           select: expect.objectContaining({
             id: true,
             title: true,
-            organization: true,
-            country: true,
+            providerInstitution: { select: { nameEn: true } },
+            countries: {
+              select: { country: { select: { nameEn: true } } },
+              take: 1,
+            },
             deadline: true,
-            opportunityType: true,
+            opportunityType: { select: { code: true, nameEn: true } },
             isRemote: true,
           }),
         }),
@@ -121,7 +125,7 @@ describe('OpportunitiesService', () => {
       );
     });
 
-    it('fields=* → select has exactly 18 keys (EC-007)', async () => {
+    it('fields=* → select has all 18 canonical keys (EC-007)', async () => {
       await service.findMany({ fields: '*' });
 
       const callArgs = mockRepository.findMany.mock.calls[0][0];
@@ -151,27 +155,42 @@ describe('OpportunitiesService', () => {
       );
     });
 
-    it('study_levels=Master,PhD → where clause contains { studyLevels: { hasSome: [Master, PhD] } } (EC-012)', async () => {
+    it('study_levels=Master,PhD → where clause filters educationLevels relation (EC-012)', async () => {
       await service.findMany({ study_levels: 'Master,PhD' });
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(repository.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            studyLevels: { hasSome: ['Master', 'PhD'] },
+            educationLevels: {
+              some: {
+                educationLevel: {
+                  OR: [
+                    { code: { in: ['Master', 'PhD'], mode: 'insensitive' } },
+                    { nameEn: { in: ['Master', 'PhD'], mode: 'insensitive' } },
+                  ],
+                },
+              },
+            },
           }),
         }),
       );
     });
 
-    it('fields_of_study=CS,Math → where clause contains { fieldsOfStudy: { hasSome: [CS, Math] } } (EC-012)', async () => {
+    it('fields_of_study=CS,Math → where clause filters majors relation (EC-012)', async () => {
       await service.findMany({ fields_of_study: 'CS,Math' });
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(repository.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            fieldsOfStudy: { hasSome: ['CS', 'Math'] },
+            majors: {
+              some: {
+                major: {
+                  nameEn: { in: ['CS', 'Math'], mode: 'insensitive' },
+                },
+              },
+            },
           }),
         }),
       );
@@ -206,13 +225,22 @@ describe('OpportunitiesService', () => {
     }
   });
 
-  it('study_levels=Master,,PhD → hasSome contains only non-empty entries (EC-012)', async () => {
+  it('study_levels=Master,,PhD → educationLevels filter contains only non-empty entries (EC-012)', async () => {
     await service.findMany({ study_levels: 'Master,,PhD' });
     // eslint-disable-next-line @typescript-eslint/unbound-method
     expect(repository.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          studyLevels: { hasSome: ['Master', 'PhD'] },
+          educationLevels: {
+            some: {
+              educationLevel: {
+                OR: [
+                  { code: { in: ['Master', 'PhD'], mode: 'insensitive' } },
+                  { nameEn: { in: ['Master', 'PhD'], mode: 'insensitive' } },
+                ],
+              },
+            },
+          },
         }),
       }),
     );
@@ -232,21 +260,51 @@ describe('OpportunitiesService', () => {
       }
     });
 
-    it('Valid ID, Prisma returns record → record returned with all 18 fields (EC-019, FR-015)', async () => {
-      const mockRecord = { id: 'some-id' }; // For simplicity, we just check if it returns what repository mocked
+    it('Valid ID, Prisma returns record → record returned with all 18 mapped fields (EC-019, FR-015)', async () => {
+      const mockRecord = {
+        id: 'some-id',
+        title: 'Test Title',
+        providerInstitution: { nameEn: 'DAAD' },
+        countries: [{ country: { nameEn: 'Germany' } }],
+        cities: [{ city: { nameEn: 'Berlin' } }],
+        deadline: null,
+        opportunityType: { code: 'scholarship', nameEn: 'Scholarship' },
+        isRemote: false,
+        description: 'Desc',
+        eligibilityText: 'Elig',
+        fundingDescription: 'fully_funded',
+        applicationUrl: 'https://apply.example.com',
+        sourceUrl: 'https://source.example.com',
+        educationLevels: [
+          { educationLevel: { code: 'masters', nameEn: 'Masters' } },
+        ],
+        majors: [{ major: { nameEn: 'CS' } }],
+        sourceId: 'src-1',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+      };
       mockRepository.findById.mockResolvedValueOnce(mockRecord);
 
       const res = await service.findById('some-id', '*');
-      expect(res).toEqual(mockRecord);
+      expect(Object.keys(res)).toHaveLength(18);
+      expect(res.id).toBe('some-id');
+      expect(res.organization).toBe('DAAD');
+      expect(res.location).toBe('Berlin, Germany');
+      expect(res.studyLevels).toEqual(['masters']);
+      expect(res.fieldsOfStudy).toEqual(['CS']);
 
       const callArgs = mockRepository.findById.mock.calls[0][0];
       expect(Object.keys(callArgs.select)).toHaveLength(18);
     });
 
     it('Valid ID, fields=id,title → the generated select object has 2 keys (EC-022)', async () => {
-      mockRepository.findById.mockResolvedValueOnce({ id: 'some-id' });
-      await service.findById('some-id', 'id,title');
+      mockRepository.findById.mockResolvedValueOnce({
+        id: 'some-id',
+        title: 'Some Title',
+      });
+      const res = await service.findById('some-id', 'id,title');
 
+      expect(res).toEqual({ id: 'some-id', title: 'Some Title' });
       const callArgs = mockRepository.findById.mock.calls[0][0];
       expect(Object.keys(callArgs.select)).toHaveLength(2);
     });
@@ -315,26 +373,46 @@ describe('OpportunitiesService', () => {
     });
 
     it('findTopTen uses findManyDataOnly (not findMany/count) and caches under opp:recent for 45s', async () => {
-      const recentOpps = [{ id: 'opp-1', title: 'Recent' }];
-      mockRepository.findManyDataOnly.mockResolvedValueOnce(recentOpps);
+      const recentRaw = [
+        {
+          id: 'opp-1',
+          title: 'Recent',
+          providerInstitution: { nameEn: 'Org' },
+          countries: [{ country: { nameEn: 'Germany' } }],
+          deadline: null,
+          opportunityType: { code: 'scholarship', nameEn: 'Scholarship' },
+          isRemote: false,
+        },
+      ];
+      mockRepository.findManyDataOnly.mockResolvedValueOnce(recentRaw);
 
       const res = await service.findTopTen();
 
-      expect(res).toEqual(recentOpps);
+      expect(res).toEqual([
+        {
+          id: 'opp-1',
+          title: 'Recent',
+          organization: 'Org',
+          country: 'Germany',
+          deadline: null,
+          opportunityType: 'scholarship',
+          isRemote: false,
+        },
+      ]);
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(repository.findManyDataOnly).toHaveBeenCalledWith(
         expect.objectContaining({
           skip: 0,
           take: 10,
           orderBy: { createdAt: 'desc' },
-          where: {},
+          where: { publicationStatus: 'PUBLISHED' },
         }),
       );
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(repository.findMany).not.toHaveBeenCalled();
       expect(mockCacheManager.set).toHaveBeenCalledWith(
         'opp:recent',
-        recentOpps,
+        res,
         45_000,
       );
     });
