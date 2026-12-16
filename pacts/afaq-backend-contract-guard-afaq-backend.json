@@ -1,0 +1,537 @@
+{
+  "consumer": {
+    "name": "afaq-backend-contract-guard"
+  },
+  "provider": {
+    "name": "afaq-backend"
+  },
+  "interactions": [
+    {
+      "description": "health liveness endpoint reports service status",
+      "providerState": "application is running",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/health"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "status": "ok"
+          }
+        }
+      }
+    },
+    {
+      "description": "health readiness endpoint reports database and redis status",
+      "providerState": "database and redis are healthy",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/health/ready"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "status": "ok",
+            "info": {
+              "database": {
+                "status": "up"
+              },
+              "redis": {
+                "status": "up"
+              }
+            },
+            "error": {},
+            "details": {
+              "database": {
+                "status": "up"
+              },
+              "redis": {
+                "status": "up"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "auth me endpoint returns authenticated user summary",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/auth/me",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "email": "candidate@afaq.edu",
+            "firstName": "Amina",
+            "lastName": "Hassan",
+            "isActive": true,
+            "isEmailVerified": true,
+            "roles": ["user"]
+          }
+        }
+      }
+    },
+    {
+      "description": "users profile endpoint returns formatted user profile",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/users/profile",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Profile retrieved successfully",
+          "data": {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "email": "candidate@afaq.edu",
+            "firstName": "Amina",
+            "lastName": "Hassan",
+            "isActive": true,
+            "isEmailVerified": true,
+            "roles": ["user"]
+          }
+        }
+      }
+    },
+    {
+      "description": "profile me endpoint returns candidate profile with nested collections",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/me",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            "userId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "firstName": "Amina",
+            "lastName": "Hassan",
+            "completionPct": 80,
+            "isMatchable": true,
+            "matchingVersion": 3,
+            "specialStatuses": [],
+            "targetDegrees": [],
+            "targetMajors": [],
+            "targetInstitutions": [],
+            "educations": [],
+            "languages": [],
+            "testResults": [],
+            "documents": []
+          }
+        }
+      }
+    },
+    {
+      "description": "opportunities list endpoint returns paginated default fields",
+      "providerState": "at least one cleaned opportunity exists",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/opportunities",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "11111111-1111-4111-8111-111111111111",
+              "title": "DAAD Research Scholarship",
+              "organization": "DAAD",
+              "country": "Germany",
+              "deadline": "2026-12-31T23:59:59.000Z",
+              "opportunityType": "scholarship",
+              "isRemote": false
+            }
+          ],
+          "meta": {
+            "pagination": {
+              "total": 1,
+              "page": 1,
+              "limit": 10,
+              "totalPages": 1,
+              "hasNext": false,
+              "hasPrev": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "opportunities recent endpoint returns top recent opportunities",
+      "providerState": "recent cleaned opportunities exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/opportunities/recent"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "11111111-1111-4111-8111-111111111111",
+              "title": "DAAD Research Scholarship",
+              "organization": "DAAD",
+              "country": "Germany",
+              "deadline": "2026-12-31T23:59:59.000Z",
+              "opportunityType": "scholarship",
+              "isRemote": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "opportunity detail endpoint returns all whitelisted opportunity fields",
+      "providerState": "cleaned opportunity exists for requested id",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/opportunities/11111111-1111-4111-8111-111111111111",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "11111111-1111-4111-8111-111111111111",
+            "title": "DAAD Research Scholarship",
+            "organization": "DAAD",
+            "country": "Germany",
+            "deadline": "2026-12-31T23:59:59.000Z",
+            "opportunityType": "scholarship",
+            "isRemote": false,
+            "description": "Fully funded graduate research scholarship in Germany.",
+            "eligibility": "Open to international graduate applicants.",
+            "location": "Berlin, Germany",
+            "fundingType": "fully_funded",
+            "applicationUrl": "https://www.daad.de/apply",
+            "sourceUrl": "https://www.daad.de/scholarships/research",
+            "studyLevels": ["masters", "phd"],
+            "fieldsOfStudy": ["Computer Science", "Engineering"],
+            "sourceId": "22222222-2222-4222-8222-222222222222",
+            "createdAt": "2026-01-10T08:00:00.000Z",
+            "updatedAt": "2026-01-12T09:30:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "description": "recommendations matches endpoint returns user match scores",
+      "providerState": "user has computed opportunity matches",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/recommendations/matches",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "20"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "data": [
+              {
+                "opportunity_id": "11111111-1111-4111-8111-111111111111",
+                "score_pct": 88,
+                "score_breakdown": {
+                  "academic": 90,
+                  "language": 85
+                },
+                "calculation_version": 1,
+                "calculated_at": "2026-01-15T10:00:00.000Z"
+              }
+            ],
+            "meta": {
+              "page": 1,
+              "limit": 20,
+              "total": 1,
+              "pages": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "recommendations combined endpoint returns matches with brief opportunity payloads",
+      "providerState": "user has computed opportunity matches with brief opportunity details",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/recommendations/matches-with-opportunities",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "20"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "data": [
+              {
+                "opportunity_id": "11111111-1111-4111-8111-111111111111",
+                "score_pct": 88,
+                "score_breakdown": {
+                  "academic": 90,
+                  "language": 85
+                },
+                "calculation_version": 1,
+                "calculated_at": "2026-01-15T10:00:00.000Z",
+                "opportunity": {
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "title": "DAAD Research Scholarship",
+                  "organization": "DAAD",
+                  "deadline": "2026-12-31T23:59:59.000Z",
+                  "country": "Germany",
+                  "opportunity_type": "scholarship",
+                  "is_remote": false
+                }
+              }
+            ],
+            "meta": {
+              "page": 1,
+              "limit": 20,
+              "total": 1,
+              "pages": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "notifications list endpoint returns paginated user notifications",
+      "providerState": "user has notifications",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/notifications",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "33333333-3333-4333-8333-333333333333",
+              "userId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "readAt": null,
+              "payload": {
+                "opportunityId": "11111111-1111-4111-8111-111111111111"
+              },
+              "notificationType": {
+                "code": "NEW_MATCH",
+                "nameEn": "New Match"
+              }
+            }
+          ],
+          "meta": {
+            "pagination": {
+              "page": 1,
+              "limit": 10,
+              "total": 1,
+              "totalPages": 1,
+              "hasNext": false,
+              "hasPrev": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "notifications unread count endpoint returns badge counter",
+      "providerState": "user has unread notifications",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/notifications/unread-count",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "unreadCount": 2
+          }
+        }
+      }
+    },
+    {
+      "description": "draft spaces endpoint returns candidate workspaces",
+      "providerState": "user owns a draft workspace",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/drafts/spaces",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "44444444-4444-4444-8444-444444444444",
+              "ownerId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "slug": "scholarship-essays",
+              "name": "Scholarship Essays",
+              "description": "Personal statement and SOP drafts",
+              "icon": "book",
+              "_count": {
+                "pages": 3
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "ai assistant conversations endpoint returns paginated conversation summaries",
+      "providerState": "user has AI assistant conversations",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/editor/ai/conversations",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "items": [
+              {
+                "id": "55555555-5555-4555-8555-555555555555",
+                "title": "DAAD Statement Review",
+                "messageCount": 4,
+                "lastMessagePreview": "Strengthen your research motivation section.",
+                "createdAt": "2026-01-14T12:00:00.000Z",
+                "updatedAt": "2026-01-14T12:15:00.000Z"
+              }
+            ],
+            "meta": {
+              "total": 1,
+              "page": 1,
+              "limit": 10,
+              "totalPages": 1
+            }
+          }
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "2.0.0"
+    }
+  }
+}
