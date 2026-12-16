@@ -154,6 +154,7 @@ export class OpportunitiesService {
             skip,
             take: limit,
             where,
+            filters: dto,
             sortOrder,
             select,
           })

@@ -79,7 +79,7 @@ describe('OpportunitiesService', () => {
       expect(Object.keys(callArgs.select)).toHaveLength(7);
     });
 
-    it('sort=country:asc → delegates to findManySortedByCountry with sortOrder asc', async () => {
+    it('sort=country:asc → delegates to findManySortedByCountry with sortOrder asc and dto filters', async () => {
       mockRepository.findManySortedByCountry.mockResolvedValueOnce({
         total: 2,
         data: [
@@ -88,7 +88,8 @@ describe('OpportunitiesService', () => {
         ],
       });
 
-      const res = await service.findMany({ sort: 'country:asc' });
+      const dto = { sort: 'country:asc', is_remote: false };
+      const res = await service.findMany(dto);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(repository.findManySortedByCountry).toHaveBeenCalledWith(
@@ -96,6 +97,7 @@ describe('OpportunitiesService', () => {
           skip: 0,
           take: 20,
           sortOrder: 'asc',
+          filters: dto,
           where: expect.objectContaining({ publicationStatus: 'PUBLISHED' }),
         }),
       );
@@ -106,8 +108,9 @@ describe('OpportunitiesService', () => {
       expect((res.data[1] as { country: string }).country).toBe('Germany');
     });
 
-    it('sort=country:desc → delegates to findManySortedByCountry with sortOrder desc', async () => {
-      await service.findMany({ sort: 'country:desc', page: 2, limit: 5 });
+    it('sort=country:desc → delegates to findManySortedByCountry with sortOrder desc and dto filters', async () => {
+      const dto = { sort: 'country:desc', page: 2, limit: 5, q: 'ai' };
+      await service.findMany(dto);
 
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(repository.findManySortedByCountry).toHaveBeenCalledWith(
@@ -115,6 +118,7 @@ describe('OpportunitiesService', () => {
           skip: 5,
           take: 5,
           sortOrder: 'desc',
+          filters: dto,
         }),
       );
       // eslint-disable-next-line @typescript-eslint/unbound-method
