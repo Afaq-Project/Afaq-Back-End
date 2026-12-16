@@ -90,7 +90,9 @@
             "lastName": "Hassan",
             "isActive": true,
             "isEmailVerified": true,
-            "roles": ["user"]
+            "roles": [
+              "user"
+            ]
           }
         }
       }
@@ -120,7 +122,9 @@
             "lastName": "Hassan",
             "isActive": true,
             "isEmailVerified": true,
-            "roles": ["user"]
+            "roles": [
+              "user"
+            ]
           }
         }
       }
@@ -270,8 +274,14 @@
             "fundingType": "fully_funded",
             "applicationUrl": "https://www.daad.de/apply",
             "sourceUrl": "https://www.daad.de/scholarships/research",
-            "studyLevels": ["masters", "phd"],
-            "fieldsOfStudy": ["Computer Science", "Engineering"],
+            "studyLevels": [
+              "masters",
+              "phd"
+            ],
+            "fieldsOfStudy": [
+              "Computer Science",
+              "Engineering"
+            ],
             "sourceId": "22222222-2222-4222-8222-222222222222",
             "createdAt": "2026-01-10T08:00:00.000Z",
             "updatedAt": "2026-01-12T09:30:00.000Z"
@@ -524,6 +534,2624 @@
               "limit": 10,
               "totalPages": 1
             }
+          }
+        }
+      }
+    },
+    {
+      "description": "auth register endpoint creates a new candidate account",
+      "providerState": "email is not yet registered",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/register",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "new.candidate@afaq.edu",
+          "password": "Password123",
+          "firstName": "Amina",
+          "lastName": "Hassan"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "message": "Registration successful. Please check your email to verify your account.",
+            "data": null
+          }
+        }
+      }
+    },
+    {
+      "description": "auth verify-email endpoint confirms a verification token",
+      "providerState": "valid email verification token exists",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/auth/verify-email",
+        "query": {
+          "token": "verify-token-pact-001"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "message": "Email verified successfully. You may now log in."
+          }
+        }
+      }
+    },
+    {
+      "description": "auth resend-verification endpoint triggers verification email",
+      "providerState": "unverified user email exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/resend-verification",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "candidate@afaq.edu"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "message": "If this email is registered and unverified, a new verification email has been sent."
+          }
+        }
+      }
+    },
+    {
+      "description": "auth forgot-password endpoint sends reset instructions",
+      "providerState": "user account exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/forgot-password",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "candidate@afaq.edu"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "message": "If this email is registered, a password reset link has been sent."
+          }
+        }
+      }
+    },
+    {
+      "description": "auth reset-password endpoint updates password with reset token",
+      "providerState": "valid password reset token exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/reset-password",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "reset-token-pact-001",
+          "password": "NewPassword123",
+          "confirmPassword": "NewPassword123"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "message": "Password has been reset successfully. Please log in with your new password."
+          }
+        }
+      }
+    },
+    {
+      "description": "auth change-password endpoint updates password for authenticated user",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/change-password",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "currentPassword": "OldPassword123",
+          "newPassword": "NewPassword456",
+          "confirmNewPassword": "NewPassword456"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "message": "Password changed successfully."
+          }
+        }
+      }
+    },
+    {
+      "description": "auth login endpoint returns access and refresh tokens",
+      "providerState": "verified user credentials are valid",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/login",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "candidate@afaq.edu",
+          "password": "Password123"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "accessToken": "pact-access-token",
+            "refreshToken": "pact-refresh-token"
+          }
+        }
+      }
+    },
+    {
+      "description": "auth refresh endpoint issues rotated access and refresh tokens",
+      "providerState": "valid refresh token exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/refresh",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "refreshToken": "pact-refresh-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "accessToken": "pact-refreshed-access-token",
+            "refreshToken": "pact-refreshed-refresh-token"
+          }
+        }
+      }
+    },
+    {
+      "description": "auth logout endpoint clears session cookies with 204",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/logout",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "auth oauth initiation endpoint redirects to provider consent screen",
+      "providerState": "google oauth provider is configured",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/auth/google"
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "Location": "https://accounts.google.com/o/oauth2/v2/auth"
+        }
+      }
+    },
+    {
+      "description": "auth oauth callback endpoint exchanges provider profile for tokens",
+      "providerState": "google oauth callback succeeds",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/auth/google/callback"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "accessToken": "pact-oauth-access-token",
+            "refreshToken": "pact-oauth-refresh-token"
+          }
+        }
+      }
+    },
+    {
+      "description": "auth invitations create endpoint issues onboarding invitation",
+      "providerState": "authenticated admin user exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/invitations",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "invited@afaq.edu",
+          "roleId": 1,
+          "expiresInDays": 7
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "email": "invited@afaq.edu",
+            "inviteToken": "invite-token-pact-001",
+            "expiresAt": "2026-12-23T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "description": "auth invitations validate endpoint checks an onboarding token",
+      "providerState": "valid invitation token exists",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/auth/invitations/invite-token-pact-001"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "valid": true,
+            "email": "invited@afaq.edu",
+            "expiresAt": "2026-12-23T00:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "description": "auth register-with-invite endpoint creates account and consumes invitation",
+      "providerState": "valid invitation token exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/auth/register-with-invite",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "invite-token-pact-001",
+          "password": "Password123",
+          "firstName": "Fatima",
+          "lastName": "Al-Mansoor"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "email": "invited@afaq.edu",
+            "firstName": "Fatima",
+            "lastName": "Al-Mansoor"
+          }
+        }
+      }
+    },
+    {
+      "description": "users create endpoint creates a new user record",
+      "providerState": "authenticated admin user exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/users",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "email": "created.user@afaq.edu",
+          "name": "Tariq Khalil"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "User created successfully",
+          "data": {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "email": "created.user@afaq.edu",
+            "firstName": "Tariq",
+            "lastName": "Khalil",
+            "isActive": true
+          }
+        }
+      }
+    },
+    {
+      "description": "users list endpoint returns paginated users",
+      "providerState": "users exist in system",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/users",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              "email": "candidate@afaq.edu",
+              "firstName": "Amina",
+              "lastName": "Hassan",
+              "isActive": true
+            }
+          ],
+          "meta": {
+            "pagination": {
+              "total": 1,
+              "page": 1,
+              "limit": 10,
+              "totalPages": 1,
+              "hasNext": false,
+              "hasPrev": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "users detail endpoint returns a user by UUID",
+      "providerState": "user exists for requested id",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/users/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "email": "candidate@afaq.edu",
+            "firstName": "Amina",
+            "lastName": "Hassan",
+            "isActive": true
+          }
+        }
+      }
+    },
+    {
+      "description": "users update endpoint modifies user fields",
+      "providerState": "user exists for requested id",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/users/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Amina Updated"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "User updated successfully",
+          "data": {
+            "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "email": "candidate@afaq.edu",
+            "firstName": "Amina",
+            "lastName": "Updated",
+            "isActive": true
+          }
+        }
+      }
+    },
+    {
+      "description": "users delete endpoint removes user with 204",
+      "providerState": "user exists for requested id",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/users/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "profile personal update endpoint updates candidate personal info",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/profile/personal",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "firstName": "Amina",
+          "lastName": "Hassan",
+          "bio": "Graduate computer science researcher"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Updated successfully",
+          "data": {
+            "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            "userId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "firstName": "Amina",
+            "lastName": "Hassan",
+            "bio": "Graduate computer science researcher"
+          }
+        }
+      }
+    },
+    {
+      "description": "profile documents upload endpoint stores a multipart document",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/profile/documents",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "multipart/form-data; boundary=----PactMultipartBoundary"
+        },
+        "body": "------PactMultipartBoundary\r\nContent-Disposition: form-data; name=\"documentTypeId\"\r\n\r\n66666666-6666-4666-8666-666666666601\r\n------PactMultipartBoundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"transcript.pdf\"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\n%pact-transcript\r\n------PactMultipartBoundary--\r\n"
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "66666666-6666-4666-8666-666666666666",
+            "documentTypeId": "66666666-6666-4666-8666-666666666601",
+            "fileName": "transcript.pdf",
+            "mimeType": "application/pdf"
+          }
+        }
+      }
+    },
+    {
+      "description": "profile documents list endpoint returns paginated user documents",
+      "providerState": "authenticated candidate has uploaded documents",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/documents",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "66666666-6666-4666-8666-666666666666",
+              "documentTypeId": "66666666-6666-4666-8666-666666666601",
+              "fileName": "transcript.pdf"
+            }
+          ],
+          "meta": {
+            "pagination": {
+              "total": 1,
+              "page": 1,
+              "limit": 10,
+              "totalPages": 1,
+              "hasNext": false,
+              "hasPrev": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "profile documents download endpoint returns signed download URL",
+      "providerState": "candidate owns requested document",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/documents/66666666-6666-4666-8666-666666666666/download",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "url": "http://localhost:3000/api/v1/local-storage/11111111-sample.pdf",
+            "expiresIn": 900
+          }
+        }
+      }
+    },
+    {
+      "description": "profile documents delete endpoint removes document with 204",
+      "providerState": "candidate owns requested document",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/profile/documents/66666666-6666-4666-8666-666666666666",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "profile educations create endpoint adds an education record",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/profile/educations",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "educationLevelId": "77777777-7777-4777-8777-777777777701",
+          "institutionId": "77777777-7777-4777-8777-777777777702",
+          "majorId": "77777777-7777-4777-8777-777777777703",
+          "startDate": "2020-09-01",
+          "endDate": "2024-06-15"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "77777777-7777-4777-8777-777777777777",
+            "educationLevelId": "77777777-7777-4777-8777-777777777701",
+            "institutionId": "77777777-7777-4777-8777-777777777702",
+            "majorId": "77777777-7777-4777-8777-777777777703"
+          }
+        }
+      }
+    },
+    {
+      "description": "profile educations list endpoint returns paginated education records",
+      "providerState": "authenticated candidate has education records",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/educations",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "77777777-7777-4777-8777-777777777777",
+              "educationLevelId": "77777777-7777-4777-8777-777777777701",
+              "institutionId": "77777777-7777-4777-8777-777777777702",
+              "majorId": "77777777-7777-4777-8777-777777777703"
+            }
+          ],
+          "meta": {
+            "pagination": {
+              "total": 1,
+              "page": 1,
+              "limit": 10,
+              "totalPages": 1,
+              "hasNext": false,
+              "hasPrev": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "profile educations detail endpoint returns a single education record",
+      "providerState": "candidate owns requested education record",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/educations/77777777-7777-4777-8777-777777777777",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "77777777-7777-4777-8777-777777777777",
+            "educationLevelId": "77777777-7777-4777-8777-777777777701",
+            "institutionId": "77777777-7777-4777-8777-777777777702",
+            "majorId": "77777777-7777-4777-8777-777777777703"
+          }
+        }
+      }
+    },
+    {
+      "description": "profile educations update endpoint updates an education record",
+      "providerState": "candidate owns requested education record",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/profile/educations/77777777-7777-4777-8777-777777777777",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "endDate": "2024-07-01"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Updated successfully",
+          "data": {
+            "id": "77777777-7777-4777-8777-777777777777",
+            "educationLevelId": "77777777-7777-4777-8777-777777777701",
+            "institutionId": "77777777-7777-4777-8777-777777777702",
+            "majorId": "77777777-7777-4777-8777-777777777703"
+          }
+        }
+      }
+    },
+    {
+      "description": "profile educations delete endpoint removes an education record with 204",
+      "providerState": "candidate owns requested education record",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/profile/educations/77777777-7777-4777-8777-777777777777",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "profile languages create endpoint adds a language to profile",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/profile/languages",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "languageId": "88888888-8888-4888-8888-888888888888",
+          "proficiencyLevelId": "88888888-8888-4888-8888-888888888801",
+          "isNative": false
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "languageId": "88888888-8888-4888-8888-888888888888",
+            "proficiencyLevelId": "88888888-8888-4888-8888-888888888801",
+            "isNative": false
+          }
+        }
+      }
+    },
+    {
+      "description": "profile languages list endpoint returns user languages",
+      "providerState": "authenticated candidate has languages",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/languages",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "languageId": "88888888-8888-4888-8888-888888888888",
+              "proficiencyLevelId": "88888888-8888-4888-8888-888888888801",
+              "isNative": false
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "profile languages detail endpoint returns a single user language",
+      "providerState": "candidate owns requested language record",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/languages/88888888-8888-4888-8888-888888888888",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "languageId": "88888888-8888-4888-8888-888888888888",
+            "proficiencyLevelId": "88888888-8888-4888-8888-888888888801",
+            "isNative": false
+          }
+        }
+      }
+    },
+    {
+      "description": "profile languages update endpoint updates language proficiency",
+      "providerState": "candidate owns requested language record",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/profile/languages/88888888-8888-4888-8888-888888888888",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "proficiencyLevelId": "88888888-8888-4888-8888-888888888801",
+          "isNative": true
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Updated successfully",
+          "data": {
+            "languageId": "88888888-8888-4888-8888-888888888888",
+            "proficiencyLevelId": "88888888-8888-4888-8888-888888888801",
+            "isNative": true
+          }
+        }
+      }
+    },
+    {
+      "description": "profile languages delete endpoint removes a user language with 204",
+      "providerState": "candidate owns requested language record",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/profile/languages/88888888-8888-4888-8888-888888888888",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "local storage download endpoint streams decrypted file with valid signed token",
+      "providerState": "encrypted local storage file exists for key",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/local-storage/11111111-sample.pdf",
+        "query": {
+          "token": "eyJwYXlsb2FkIjoie1wia2V5XCI6XCIxMTExMTExMS1zYW1wbGUucGRmXCIsXCJleHBcIjo0MTAyNDQ0ODAwMDAwfSIsInNpZ25hdHVyZSI6Ijg0OTUyNDI1NzMxOTBjYTIwNGZkZWY0MzNiOWUzN2I4ZDM3Y2Q1ZGE3MTE2ODU5YmJkZjExMmE4YjgxODg5MjcifQ=="
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": "attachment; filename=\"sample.pdf\""
+        }
+      }
+    },
+    {
+      "description": "profile preferences list endpoint returns target degrees, majors, and institutions",
+      "providerState": "authenticated candidate has preferences",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/preferences",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "degrees": [
+              {
+                "id": "77777777-7777-4777-8777-777777777701",
+                "nameEn": "Masters"
+              }
+            ],
+            "majors": [
+              {
+                "id": "77777777-7777-4777-8777-777777777703",
+                "nameEn": "Computer Science"
+              }
+            ],
+            "institutions": [
+              {
+                "id": "77777777-7777-4777-8777-777777777702",
+                "nameEn": "TU Munich"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "description": "profile preferences add degree endpoint links target education level",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/profile/preferences/degrees",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "educationLevelId": "77777777-7777-4777-8777-777777777701"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "description": "profile preferences remove degree endpoint unlinks target education level with 204",
+      "providerState": "candidate has target degree preference",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/profile/preferences/degrees/77777777-7777-4777-8777-777777777701",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "profile preferences add major endpoint links target major",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/profile/preferences/majors",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "majorId": "77777777-7777-4777-8777-777777777703"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "description": "profile preferences remove major endpoint unlinks target major with 204",
+      "providerState": "candidate has target major preference",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/profile/preferences/majors/77777777-7777-4777-8777-777777777703",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "profile preferences add institution endpoint links target institution",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/profile/preferences/institutions",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "institutionId": "77777777-7777-4777-8777-777777777702"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK"
+        }
+      }
+    },
+    {
+      "description": "profile preferences remove institution endpoint unlinks target institution with 204",
+      "providerState": "candidate has target institution preference",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/profile/preferences/institutions/77777777-7777-4777-8777-777777777702",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "reference languages endpoint returns master languages list",
+      "providerState": "reference languages exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/languages",
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Languages retrieved successfully",
+          "data": [
+            {
+              "id": "88888888-8888-4888-8888-888888888888",
+              "code": "en",
+              "nameEn": "English"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference proficiency-levels endpoint returns proficiency levels",
+      "providerState": "reference proficiency levels exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/proficiency-levels"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Proficiency levels retrieved successfully",
+          "data": [
+            {
+              "id": "88888888-8888-4888-8888-888888888801",
+              "code": "C1",
+              "nameEn": "Advanced"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference countries endpoint returns active countries",
+      "providerState": "reference countries exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/countries",
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Countries retrieved successfully",
+          "data": [
+            {
+              "id": "ffffffff-ffff-4fff-8fff-fffffffffff1",
+              "isoCode": "DE",
+              "nameEn": "Germany"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference cities endpoint returns active cities",
+      "providerState": "reference cities exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/cities",
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Cities retrieved successfully",
+          "data": [
+            {
+              "id": "ffffffff-ffff-4fff-8fff-fffffffffff2",
+              "countryId": "ffffffff-ffff-4fff-8fff-fffffffffff1",
+              "nameEn": "Berlin"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference marital-statuses endpoint returns marital statuses",
+      "providerState": "reference marital statuses exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/marital-statuses"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Marital statuses retrieved successfully",
+          "data": [
+            {
+              "id": "ffffffff-ffff-4fff-8fff-fffffffffff4",
+              "code": "SINGLE",
+              "nameEn": "Single"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference education-levels endpoint returns education levels",
+      "providerState": "reference education levels exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/education-levels"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Education levels retrieved successfully",
+          "data": [
+            {
+              "id": "77777777-7777-4777-8777-777777777701",
+              "code": "MASTERS",
+              "nameEn": "Masters"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference app-languages endpoint returns supported UI languages",
+      "providerState": "reference app languages exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/app-languages"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "App languages retrieved successfully",
+          "data": [
+            {
+              "code": "en",
+              "name": "English",
+              "nativeName": "English"
+            },
+            {
+              "code": "ar",
+              "name": "Arabic",
+              "nativeName": "العربية"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference major-categories endpoint returns active major categories",
+      "providerState": "reference major categories exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/major-categories",
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Major categories retrieved successfully",
+          "data": [
+            {
+              "id": "ffffffff-ffff-4fff-8fff-fffffffffff3",
+              "nameEn": "Engineering & Technology"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference majors endpoint returns active majors",
+      "providerState": "reference majors exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/majors",
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Majors retrieved successfully",
+          "data": [
+            {
+              "id": "77777777-7777-4777-8777-777777777703",
+              "nameEn": "Computer Science"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference institutions endpoint returns active institutions",
+      "providerState": "reference institutions exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/institutions",
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Institutions retrieved successfully",
+          "data": [
+            {
+              "id": "77777777-7777-4777-8777-777777777702",
+              "nameEn": "TU Munich"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference standardized-tests endpoint returns standardized tests",
+      "providerState": "reference standardized tests exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/standardized-tests"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Standardized tests retrieved successfully",
+          "data": [
+            {
+              "id": "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+              "code": "IELTS",
+              "nameEn": "IELTS Academic"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference special-statuses endpoint returns special statuses",
+      "providerState": "reference special statuses exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/special-statuses"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Special statuses retrieved successfully",
+          "data": [
+            {
+              "id": "99999999-9999-4999-8999-999999999999",
+              "code": "FIRST_GEN",
+              "nameEn": "First-Generation Student"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "reference document-types endpoint returns document types",
+      "providerState": "reference document types exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/reference/document-types"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Document types retrieved successfully",
+          "data": [
+            {
+              "id": "66666666-6666-4666-8666-666666666601",
+              "code": "TRANSCRIPT",
+              "nameEn": "Academic Transcript"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "profile special-statuses add endpoint attaches a special status",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/profile/special-statuses",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "specialStatusId": "99999999-9999-4999-8999-999999999999"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "specialStatusId": "99999999-9999-4999-8999-999999999999",
+            "code": "FIRST_GEN"
+          }
+        }
+      }
+    },
+    {
+      "description": "profile special-statuses list endpoint returns candidate special statuses",
+      "providerState": "authenticated candidate has special statuses",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/special-statuses",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "specialStatusId": "99999999-9999-4999-8999-999999999999",
+              "code": "FIRST_GEN"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "profile special-statuses delete endpoint detaches a special status with 204",
+      "providerState": "candidate has requested special status",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/profile/special-statuses/99999999-9999-4999-8999-999999999999",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "profile test-results create endpoint adds a standardized test result",
+      "providerState": "authenticated candidate has a profile",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/profile/test-results",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "testId": "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+          "score": 7.5,
+          "testDate": "2025-11-10"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            "testId": "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+            "score": 7.5
+          }
+        }
+      }
+    },
+    {
+      "description": "profile test-results list endpoint returns paginated test results",
+      "providerState": "authenticated candidate has test results",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/test-results",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "10"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+              "testId": "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+              "score": 7.5
+            }
+          ],
+          "meta": {
+            "pagination": {
+              "total": 1,
+              "page": 1,
+              "limit": 10,
+              "totalPages": 1,
+              "hasNext": false,
+              "hasPrev": false
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "profile test-results detail endpoint returns a single test result",
+      "providerState": "candidate owns requested test result",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/profile/test-results/cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            "testId": "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+            "score": 7.5
+          }
+        }
+      }
+    },
+    {
+      "description": "profile test-results update endpoint updates a test result",
+      "providerState": "candidate owns requested test result",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/profile/test-results/cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "score": 8
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Updated successfully",
+          "data": {
+            "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+            "testId": "cccccccc-cccc-4ccc-8ccc-ccccccccccc1",
+            "score": 8
+          }
+        }
+      }
+    },
+    {
+      "description": "profile test-results delete endpoint removes a test result with 204",
+      "providerState": "candidate owns requested test result",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/profile/test-results/cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 204
+      }
+    },
+    {
+      "description": "notifications mark-read endpoint marks a single notification as read",
+      "providerState": "user owns requested notification",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/notifications/33333333-3333-4333-8333-333333333333/read",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Updated successfully",
+          "data": {
+            "id": "33333333-3333-4333-8333-333333333333",
+            "userId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "readAt": "2026-01-16T10:00:00.000Z"
+          }
+        }
+      }
+    },
+    {
+      "description": "notifications read-all endpoint marks all user notifications as read",
+      "providerState": "user has unread notifications",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/notifications/read-all",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Updated successfully",
+          "data": {
+            "count": 2
+          }
+        }
+      }
+    },
+    {
+      "description": "draft spaces create endpoint creates a new workspace",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/spaces",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Scholarship Essays",
+          "description": "Personal statement and SOP drafts",
+          "icon": "book"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "44444444-4444-4444-8444-444444444444",
+            "ownerId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "slug": "scholarship-essays",
+            "name": "Scholarship Essays"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft spaces detail endpoint returns workspace details by slug",
+      "providerState": "user owns requested draft workspace",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/drafts/spaces/scholarship-essays",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "44444444-4444-4444-8444-444444444444",
+            "slug": "scholarship-essays",
+            "name": "Scholarship Essays",
+            "pages": []
+          }
+        }
+      }
+    },
+    {
+      "description": "draft spaces update endpoint updates workspace metadata",
+      "providerState": "user owns requested draft workspace",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/drafts/spaces/scholarship-essays",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Scholarship Essays 2026"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Updated successfully",
+          "data": {
+            "id": "44444444-4444-4444-8444-444444444444",
+            "slug": "scholarship-essays",
+            "name": "Scholarship Essays 2026"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft spaces delete endpoint deletes a workspace",
+      "providerState": "user owns requested draft workspace",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/drafts/spaces/scholarship-essays",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "deleted": true
+          }
+        }
+      }
+    },
+    {
+      "description": "draft pages create endpoint creates a page in workspace",
+      "providerState": "user owns requested draft workspace",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/pages",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Statement of Purpose",
+          "contentJson": {
+            "type": "doc",
+            "content": []
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            "spaceId": "44444444-4444-4444-8444-444444444444",
+            "title": "Statement of Purpose",
+            "status": "IN_PROGRESS"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft pages detail endpoint loads full draft page content",
+      "providerState": "user owns requested draft page",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            "spaceId": "44444444-4444-4444-8444-444444444444",
+            "title": "Statement of Purpose",
+            "status": "IN_PROGRESS",
+            "contentJson": {
+              "type": "doc",
+              "content": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "draft pages update endpoint auto-saves draft changes",
+      "providerState": "user owns requested draft page",
+      "request": {
+        "method": "PATCH",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Statement of Purpose v2",
+          "contentJson": {
+            "type": "doc",
+            "content": []
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "Updated successfully",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            "title": "Statement of Purpose v2",
+            "status": "IN_PROGRESS"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft pages delete endpoint soft-deletes page to trash",
+      "providerState": "user owns requested draft page",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "deleted": true
+          }
+        }
+      }
+    },
+    {
+      "description": "draft attachments upload endpoint uploads a multipart attachment",
+      "providerState": "user owns requested draft page",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd/attachments",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "multipart/form-data; boundary=----PactMultipartBoundary"
+        },
+        "body": "------PactMultipartBoundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"notes.txt\"\r\nContent-Type: text/plain\r\n\r\nScholarship essay reference notes\r\n------PactMultipartBoundary--\r\n"
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
+            "pageId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            "filename": "notes.txt",
+            "mimeType": "text/plain"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft attachments download endpoint returns signed download URL",
+      "providerState": "user owns requested draft attachment",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd/attachments/dddddddd-dddd-4ddd-8ddd-ddddddddddd1/download",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "downloadUrl": "https://storage.afaq.edu/signed/notes.txt",
+            "filename": "notes.txt"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft attachments delete endpoint removes an attachment",
+      "providerState": "user owns requested draft attachment",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd/attachments/dddddddd-dddd-4ddd-8ddd-ddddddddddd1",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "deleted": true
+          }
+        }
+      }
+    },
+    {
+      "description": "draft tags list endpoint returns workspace tags",
+      "providerState": "user owns requested draft workspace with tags",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/tags",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+              "name": "Urgent",
+              "color": "#EF4444"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "draft tags create endpoint creates a workspace tag",
+      "providerState": "user owns requested draft workspace",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/tags",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "name": "Urgent",
+          "color": "#EF4444"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+            "name": "Urgent",
+            "color": "#EF4444"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft tags delete endpoint removes a workspace tag",
+      "providerState": "user owns requested draft tag",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/tags/dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "deleted": true
+          }
+        }
+      }
+    },
+    {
+      "description": "draft tags assign endpoint links a tag to a draft page",
+      "providerState": "user owns requested draft tag and page",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/tags/dddddddd-dddd-4ddd-8ddd-ddddddddddd2/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "tagId": "dddddddd-dddd-4ddd-8ddd-ddddddddddd2",
+            "pageId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft tags remove-from-page endpoint unlinks a tag from a draft page",
+      "providerState": "tag is assigned to draft page",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/drafts/spaces/scholarship-essays/tags/dddddddd-dddd-4ddd-8ddd-ddddddddddd2/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "removed": true
+          }
+        }
+      }
+    },
+    {
+      "description": "draft templates list endpoint returns available templates",
+      "providerState": "draft templates exist",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/drafts/templates",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "category": "General"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
+              "title": "Chevening Leadership Essay Template",
+              "category": "General"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "draft templates detail endpoint returns template by ID",
+      "providerState": "draft template exists for requested id",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/drafts/templates/dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
+            "title": "Chevening Leadership Essay Template",
+            "category": "General",
+            "contentJson": {
+              "type": "doc",
+              "content": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "draft templates create endpoint creates a custom template",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/templates",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Chevening Leadership Essay Template",
+          "contentJson": {
+            "type": "doc",
+            "content": []
+          },
+          "category": "General"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
+            "title": "Chevening Leadership Essay Template",
+            "category": "General"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft templates delete endpoint removes a custom template",
+      "providerState": "user owns requested draft template",
+      "request": {
+        "method": "DELETE",
+        "path": "/api/v1/drafts/templates/dddddddd-dddd-4ddd-8ddd-ddddddddddd3",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "deleted": true
+          }
+        }
+      }
+    },
+    {
+      "description": "draft versions list endpoint returns chronological version snapshots",
+      "providerState": "draft page has version snapshots",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/drafts/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd/versions",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "dddddddd-dddd-4ddd-8ddd-ddddddddddd4",
+              "pageId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+              "versionNumber": 1,
+              "createdAt": "2026-01-14T12:00:00.000Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "draft versions revert endpoint restores a historical snapshot",
+      "providerState": "draft page has target version snapshot",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd/versions/dddddddd-dddd-4ddd-8ddd-ddddddddddd4/revert",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            "revertedToVersionId": "dddddddd-dddd-4ddd-8ddd-ddddddddddd4",
+            "status": "IN_PROGRESS"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft finalize endpoint exports PDF and approves document in profile",
+      "providerState": "user owns editable draft page",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd/finalize",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "documentTypeId": "66666666-6666-4666-8666-666666666601",
+          "displayName": "DAAD_Statement_of_Purpose.pdf"
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 201,
+          "message": "Created successfully",
+          "data": {
+            "pageId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            "documentId": "66666666-6666-4666-8666-666666666666",
+            "status": "FINALIZED"
+          }
+        }
+      }
+    },
+    {
+      "description": "draft unlock endpoint unlocks a finalized draft for revision",
+      "providerState": "user owns finalized draft page",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/drafts/pages/dddddddd-dddd-4ddd-8ddd-dddddddddddd/unlock",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            "status": "IN_PROGRESS"
+          }
+        }
+      }
+    },
+    {
+      "description": "ai chat endpoint returns copilot reply and conversation ID",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/editor/ai/chat",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "message": "How can I strengthen my research motivation paragraph?",
+          "conversationId": "55555555-5555-4555-8555-555555555555"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "conversationId": "55555555-5555-4555-8555-555555555555",
+            "reply": "Tie your past lab projects directly to the target German research group."
+          }
+        }
+      }
+    },
+    {
+      "description": "ai conversation messages endpoint returns chronological message history",
+      "providerState": "user owns requested AI conversation",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/editor/ai/conversations/55555555-5555-4555-8555-555555555555/messages",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        },
+        "query": {
+          "page": "1",
+          "limit": "20"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "conversationId": "55555555-5555-4555-8555-555555555555",
+            "title": "DAAD Statement Review",
+            "messages": [
+              {
+                "id": "55555555-5555-4555-8555-555555555501",
+                "role": "assistant",
+                "content": "Strengthen your research motivation section.",
+                "createdAt": "2026-01-14T12:15:00.000Z"
+              }
+            ],
+            "meta": {
+              "total": 1,
+              "page": 1,
+              "limit": 20,
+              "totalPages": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "description": "ai proposals list endpoint returns proposals for a draft page",
+      "providerState": "draft page has pending AI edit proposals",
+      "request": {
+        "method": "GET",
+        "path": "/api/v1/editor/ai/proposals/page/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": [
+            {
+              "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+              "pageId": "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+              "status": "PENDING"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "description": "ai proposals accept endpoint applies proposal AST mutation to draft page",
+      "providerState": "user owns pending AI edit proposal",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/editor/ai/proposals/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/accept",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "proposalId": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            "status": "ACCEPTED"
+          }
+        }
+      }
+    },
+    {
+      "description": "ai proposals reject endpoint marks proposal as rejected",
+      "providerState": "user owns pending AI edit proposal",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/editor/ai/proposals/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/reject",
+        "headers": {
+          "Authorization": "Bearer pact-test-token"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "proposalId": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            "status": "REJECTED"
+          }
+        }
+      }
+    },
+    {
+      "description": "ai transform edit endpoint rewrites selected text in requested mode",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/editor/ai/edit",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "text": "I want to study AI in Germany.",
+          "mode": "academic_tone"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "transformedText": "I aim to pursue graduate research in artificial intelligence in Germany.",
+            "mode": "academic_tone"
+          }
+        }
+      }
+    },
+    {
+      "description": "ai transform generate endpoint drafts starter content from prompt",
+      "providerState": "authenticated candidate exists",
+      "request": {
+        "method": "POST",
+        "path": "/api/v1/editor/ai/generate",
+        "headers": {
+          "Authorization": "Bearer pact-test-token",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "prompt": "Draft an opening paragraph for a DAAD scholarship essay."
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json; charset=utf-8"
+        },
+        "body": {
+          "statusCode": 200,
+          "message": "OK",
+          "data": {
+            "generatedText": "My commitment to applied machine learning began during my undergraduate capstone project."
           }
         }
       }
