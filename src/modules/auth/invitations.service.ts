@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { InviteUserDto } from './dto/invite-user.dto';
 import { RegisterWithInviteDto } from './dto/register-with-invite.dto';
 import * as crypto from 'crypto';
-import * as bcrypt from 'bcryptjs';
+import * as bcrypt from 'bcrypt';
 
 @Injectable()
 export class InvitationsService {

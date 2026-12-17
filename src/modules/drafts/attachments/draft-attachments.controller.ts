@@ -5,7 +5,6 @@ import {
   Get,
   Delete,
   Param,
-  UseGuards,
   Req,
   UseInterceptors,
   UploadedFile,
@@ -22,7 +21,6 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DraftAttachmentsService } from './draft-attachments.service';
 
 interface RequestWithUser {
@@ -31,7 +29,6 @@ interface RequestWithUser {
 
 @ApiTags('Draft Attachments')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('drafts/spaces/:slug/pages/:pageId/attachments')
 export class DraftAttachmentsController {
   constructor(private readonly attachmentsService: DraftAttachmentsService) {}

@@ -3,17 +3,17 @@ import { Test } from '@nestjs/testing';
 describe('AppModule Environment Validation (e2e)', () => {
   const originalEnv = process.env;
   const originalNodeEnv = process.env.NODE_ENV;
-  let originalAiUrl: string | undefined;
+  let originalDbUrl: string | undefined;
 
   beforeAll(() => {
     process.env.NODE_ENV = 'production';
-    originalAiUrl = process.env.DATABASE_AIService_URL;
+    originalDbUrl = process.env.DATABASE_URL;
   });
 
   afterAll(() => {
     process.env.NODE_ENV = originalNodeEnv;
-    if (originalAiUrl !== undefined) {
-      process.env.DATABASE_AIService_URL = originalAiUrl;
+    if (originalDbUrl !== undefined) {
+      process.env.DATABASE_URL = originalDbUrl;
     }
   });
 
@@ -26,8 +26,8 @@ describe('AppModule Environment Validation (e2e)', () => {
     process.env = originalEnv;
   });
 
-  it('should throw an error if DATABASE_AIService_URL is missing', async () => {
-    delete process.env.DATABASE_AIService_URL;
+  it('should throw an error if DATABASE_URL is missing', async () => {
+    delete process.env.DATABASE_URL;
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { AppModule } = require('../src/app.module');
 

@@ -1,4 +1,3 @@
-import { Request } from 'express';
 import {
   Injectable,
   ExecutionContext,
@@ -6,16 +5,11 @@ import {
 } from '@nestjs/common';
 import { AuthGuard as NestAuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
-import { RedisService } from '../../../redis/redis.service';
-import { ExtractJwt } from 'passport-jwt';
 import { IS_PUBLIC_KEY } from '@common/decorators';
 
 @Injectable()
 export class JwtAuthGuard extends NestAuthGuard('jwt') {
-  constructor(
-    private readonly reflector: Reflector,
-    private readonly redis: RedisService,
-  ) {
+  constructor(private readonly reflector: Reflector) {
     super();
   }
 
@@ -26,18 +20,6 @@ export class JwtAuthGuard extends NestAuthGuard('jwt') {
     ]);
     if (isPublic) {
       return true;
-    }
-
-    const request = context.switchToHttp().getRequest<Request>();
-    const token = ExtractJwt.fromAuthHeaderAsBearerToken()(request);
-    if (token) {
-      const isBlacklisted = await this.redis.client.get(`bl_${token}`);
-      if (isBlacklisted) {
-        throw new UnauthorizedException({
-          message: 'Token has been revoked',
-          code: 'AUTH_TOKEN_REVOKED',
-        });
-      }
     }
 
     return super.canActivate(context) as Promise<boolean> | boolean;

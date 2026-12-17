@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { ProfileService } from './profile.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { SystemSettingsService } from './system-settings.service';
@@ -36,6 +37,12 @@ describe('ProfileService', () => {
     getNumber: jest.fn(),
   };
 
+  const mockCacheManager = {
+    get: jest.fn(),
+    set: jest.fn(),
+    del: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -48,11 +55,18 @@ describe('ProfileService', () => {
           provide: SystemSettingsService,
           useValue: mockSystemSettingsService,
         },
+        {
+          provide: CACHE_MANAGER,
+          useValue: mockCacheManager,
+        },
       ],
     }).compile();
 
     service = module.get<ProfileService>(ProfileService);
     jest.clearAllMocks();
+    mockCacheManager.get.mockResolvedValue(undefined);
+    mockCacheManager.set.mockResolvedValue(undefined);
+    mockCacheManager.del.mockResolvedValue(undefined);
 
     mockPrisma.countries.findUnique.mockResolvedValue({ id: 'dummy' });
     mockPrisma.cities.findUnique.mockResolvedValue({
@@ -113,6 +127,45 @@ describe('ProfileService', () => {
         data: { userId: '2' },
         include: expect.any(Object),
       });
+    });
+
+    it('should return cached profile on cache hit without querying Prisma', async () => {
+      const cachedProfile = { userId: 'cached-1', firstName: 'Cached' };
+      mockCacheManager.get.mockResolvedValue(cachedProfile);
+
+      const result = await service.getProfile('cached-1');
+
+      expect(result).toEqual(cachedProfile);
+      expect(mockCacheManager.get).toHaveBeenCalledWith('profile:me:cached-1');
+      expect(mockPrisma.userProfiles.findUnique).not.toHaveBeenCalled();
+      expect(mockCacheManager.set).not.toHaveBeenCalled();
+    });
+
+    it('should cache fetched profile with 120s TTL on cache miss', async () => {
+      const mockProfile = { userId: '1', firstName: 'Fresh' };
+      mockPrisma.userProfiles.findUnique.mockResolvedValue(mockProfile);
+
+      const result = await service.getProfile('1');
+
+      expect(result).toEqual(mockProfile);
+      expect(mockCacheManager.get).toHaveBeenCalledWith('profile:me:1');
+      expect(mockCacheManager.set).toHaveBeenCalledWith(
+        'profile:me:1',
+        mockProfile,
+        120_000,
+      );
+    });
+
+    it('should fail open to Prisma when cacheManager.get or set throws', async () => {
+      const mockProfile = { userId: '1', firstName: 'Fallback' };
+      mockCacheManager.get.mockRejectedValue(new Error('Redis down'));
+      mockCacheManager.set.mockRejectedValue(new Error('Redis down'));
+      mockPrisma.userProfiles.findUnique.mockResolvedValue(mockProfile);
+
+      const result = await service.getProfile('1');
+
+      expect(result).toEqual(mockProfile);
+      expect(mockPrisma.userProfiles.findUnique).toHaveBeenCalled();
     });
   });
 
@@ -259,6 +312,25 @@ describe('ProfileService', () => {
           firstName: null,
         }),
       });
+    });
+
+    it('should invalidate profile cache and return fresh profile after updateProfile', async () => {
+      const freshProfile = { userId: '1', firstName: 'Updated' };
+      mockPrisma.userProfiles.findUnique
+        .mockResolvedValueOnce({ userId: '1' })
+        .mockResolvedValueOnce(freshProfile)
+        .mockResolvedValueOnce(freshProfile);
+      mockPrisma.userProfiles.update.mockResolvedValue(freshProfile);
+
+      const result = await service.updateProfile('1', { firstName: 'Updated' });
+
+      expect(mockCacheManager.del).toHaveBeenCalledWith('profile:me:1');
+      expect(mockCacheManager.set).toHaveBeenCalledWith(
+        'profile:me:1',
+        freshProfile,
+        120_000,
+      );
+      expect(result).toEqual(freshProfile);
     });
   });
 
@@ -457,6 +529,20 @@ describe('ProfileService', () => {
       await expect(service.recalculate('1')).rejects.toThrow(
         InternalServerErrorException,
       );
+    });
+
+    it('should bypass cache and invalidate profile:me:{userId} on recalculate', async () => {
+      mockPrisma.userProfiles.findUnique.mockResolvedValue({ userId: '1' });
+      mockPrisma.userProfiles.update.mockResolvedValue({
+        userId: '1',
+        completionPct: 0,
+        isMatchable: false,
+      });
+
+      await service.recalculate('1');
+
+      expect(mockCacheManager.get).not.toHaveBeenCalled();
+      expect(mockCacheManager.del).toHaveBeenCalledWith('profile:me:1');
     });
   });
 });

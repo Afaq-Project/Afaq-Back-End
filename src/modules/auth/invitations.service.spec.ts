@@ -10,7 +10,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 
-jest.mock('bcryptjs', () => ({
+jest.mock('bcrypt', () => ({
   hash: jest.fn().mockResolvedValue('hashed_pw_123'),
   compare: jest.fn().mockResolvedValue(true),
 }));

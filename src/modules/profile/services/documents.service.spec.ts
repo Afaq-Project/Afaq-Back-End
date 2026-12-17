@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { DocumentsService } from './documents.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
@@ -55,6 +56,10 @@ describe('DocumentsService', () => {
     }),
   };
 
+  const mockCacheManager = {
+    del: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -63,11 +68,13 @@ describe('DocumentsService', () => {
         { provide: ConfigService, useValue: mockConfig },
         { provide: STORAGE_SERVICE, useValue: mockStorage },
         { provide: SystemSettingsService, useValue: mockSystemSettings },
+        { provide: CACHE_MANAGER, useValue: mockCacheManager },
       ],
     }).compile();
 
     service = module.get<DocumentsService>(DocumentsService);
     jest.clearAllMocks();
+    mockCacheManager.del.mockResolvedValue(undefined);
   });
 
   describe('upload', () => {
@@ -175,6 +182,18 @@ describe('DocumentsService', () => {
       const res = await service.upload('user-1', noExtFile, dto);
       expect(res).toEqual({ id: 'doc-1' });
       expect(mockStorage.upload).toHaveBeenCalled();
+      expect(mockCacheManager.del).toHaveBeenCalledWith('profile:me:user-1');
+    });
+
+    it('should fail open if cache invalidation throws after upload', async () => {
+      mockPrisma.documentTypes.findUnique.mockResolvedValue({ id: 'type-1' });
+      mockPrisma.documents.count.mockResolvedValue(0);
+      mockStorage.upload.mockResolvedValue({ key: 'test-key' });
+      mockPrisma.documents.create.mockResolvedValue({ id: 'doc-1' });
+      mockCacheManager.del.mockRejectedValue(new Error('Redis down'));
+
+      const res = await service.upload('user-1', mockFile, dto);
+      expect(res).toEqual({ id: 'doc-1' });
     });
   });
 
@@ -249,6 +268,18 @@ describe('DocumentsService', () => {
       expect(mockPrisma.documents.delete).toHaveBeenCalledWith({
         where: { id: 'doc-1' },
       });
+      expect(mockCacheManager.del).toHaveBeenCalledWith('profile:me:user-1');
+    });
+
+    it('should fail open if cache invalidation throws after delete', async () => {
+      mockPrisma.documents.findUnique.mockResolvedValue({
+        userId: 'user-1',
+        storagePath: 'test-key',
+      });
+      mockStorage.delete.mockResolvedValue(undefined);
+      mockCacheManager.del.mockRejectedValue(new Error('Redis down'));
+
+      await expect(service.delete('user-1', 'doc-1')).resolves.toBeUndefined();
     });
   });
 

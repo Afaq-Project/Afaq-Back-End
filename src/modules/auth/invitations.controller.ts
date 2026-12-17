@@ -1,20 +1,11 @@
 // [OMA-W002-T009] InvitationsController
-import {
-  Controller,
-  Get,
-  Post,
-  Param,
-  Body,
-  UseGuards,
-  Req,
-} from '@nestjs/common';
+import { Controller, Get, Post, Param, Body, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { Public, Roles } from '../../common/decorators';
 import { InvitationsService } from './invitations.service';
 import { InviteUserDto } from './dto/invite-user.dto';
@@ -33,7 +24,6 @@ export class InvitationsController {
   @Roles('system_admin', 'admin')
   @Post('invitations')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
   @ApiOperation({ summary: 'Issue an onboarding invitation (Admin only)' })
   @ApiResponse({
     status: 201,

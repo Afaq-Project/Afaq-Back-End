@@ -1,4 +1,4 @@
-import { Controller, Get, Patch, Body, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Patch, Body, Req } from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -7,7 +7,6 @@ import {
 } from '@nestjs/swagger';
 import { ProfileService } from '../services/profile.service';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 
 interface RequestWithUser {
   user: { id: string };
@@ -16,7 +15,6 @@ interface RequestWithUser {
 @ApiTags('profile')
 @ApiBearerAuth()
 @Controller('profile')
-@UseGuards(JwtAuthGuard)
 export class ProfileController {
   constructor(private readonly profileService: ProfileService) {}
 

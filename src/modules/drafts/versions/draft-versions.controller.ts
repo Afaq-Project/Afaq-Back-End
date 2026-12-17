@@ -4,7 +4,6 @@ import {
   Get,
   Post,
   Param,
-  UseGuards,
   Req,
   ParseUUIDPipe,
   HttpCode,
@@ -16,7 +15,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DraftVersionsService } from './draft-versions.service';
 
 interface RequestWithUser {
@@ -25,7 +23,6 @@ interface RequestWithUser {
 
 @ApiTags('Draft Versions')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('drafts/pages/:pageId/versions')
 export class DraftVersionsController {
   constructor(private readonly versionsService: DraftVersionsService) {}

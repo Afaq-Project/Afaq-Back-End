@@ -516,4 +516,41 @@ describe('AuthController (e2e)', () => {
       expect(res.body.errors[0].code).toBe('AUTH_PASSWORD_RESET_REQUIRED');
     });
   });
+
+  describe('Global AuthGuard & RolesGuard enforcement', () => {
+    it('should return 401 on protected route without token and 403 for non-admin user role', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/invitations')
+        .send({ email: 'invitee@example.com', role: 'user' })
+        .expect(401);
+
+      const email = `roles-guard-${Date.now()}@example.com`;
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({
+          email,
+          password: 'Password1!',
+          firstName: 'Regular',
+          lastName: 'User',
+        })
+        .expect(201);
+
+      const prismaService = app.get(PrismaService);
+      await prismaService.users.update({
+        where: { email },
+        data: { isEmailVerified: true },
+      });
+
+      const loginRes = await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email, password: 'Password1!' })
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/invitations')
+        .set('Authorization', `Bearer ${loginRes.body.data.accessToken}`)
+        .send({ email: 'invitee@example.com', role: 'user' })
+        .expect(403);
+    });
+  });
 });

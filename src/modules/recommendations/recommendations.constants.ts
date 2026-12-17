@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/ai-client';
+import { Prisma } from '@prisma/client';
 
 export const MAX_LIMIT = 100;
 export const DEFAULT_LIMIT = 20;
@@ -18,13 +18,6 @@ export const MATCH_SORT_TO_ORDER_BY: Record<
   score_asc: [{ scorePct: 'asc' }, { opportunityId: 'asc' }],
   calculated_at_desc: [{ calculatedAt: 'desc' }, { opportunityId: 'asc' }],
 };
-
-export const INACTIVE_OPPORTUNITY_STATUSES = [
-  'closed',
-  'expired',
-  'archived',
-  'rejected',
-];
 
 export const CACHE_PREFIX_MATCHES = 'rec:matches';
 export const CACHE_PREFIX_COMBINED = 'rec:combined';

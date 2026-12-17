@@ -1,3 +1,5 @@
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 import { JwtService } from '@nestjs/jwt';
 import { AuthService } from '../src/modules/auth/auth.service';
 import { AuthGuard } from '../src/common/guards/auth.guard';
@@ -10,36 +12,39 @@ import {
 } from '@nestjs/common';
 import * as request from 'supertest';
 import { AppModule } from '../src/app.module';
-import { AiPrismaService } from '../src/modules/infrastructure/ai-prisma/ai-prisma.service';
-import { Prisma } from '@prisma/ai-client';
+import { PrismaService } from '../src/prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 describe('OpportunitiesController (e2e)', () => {
   let app: INestApplication;
 
-  const mockAiPrismaService = {
-    cleanedOpportunity: {
+  const buildCanonicalOpportunity = (id = 'uuid') => ({
+    id,
+    title: 't',
+    providerInstitution: { nameEn: 'o' },
+    countries: [{ country: { nameEn: 'c' } }],
+    cities: [{ city: { nameEn: 'city' } }],
+    deadline: new Date().toISOString(),
+    opportunityType: { code: 'type', nameEn: 'Type' },
+    isRemote: true,
+    description: 'd',
+    applicationUrl: 'u',
+    sourceUrl: 'u',
+    publicationStatus: 'PUBLISHED',
+    majors: [],
+    educationLevels: [],
+    eligibilityText: 'e',
+    fundingDescription: 'f',
+    sourceId: 'src-uuid',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  });
+
+  const mockPrismaService = {
+    opportunity: {
       count: jest.fn().mockResolvedValue(0),
       findMany: jest.fn().mockImplementation((args) => {
-        const allFields = {
-          id: 'uuid',
-          title: 't',
-          organization: 'o',
-          country: 'c',
-          deadline: new Date().toISOString(),
-          opportunityType: 'type',
-          isRemote: true,
-          description: 'd',
-          applicationUrl: 'u',
-          sourceUrl: 'u',
-          status: 's',
-          fieldsOfStudy: [],
-          studyLevels: [],
-          eligibility: {},
-          location: 'l',
-          fundingType: 'f',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
+        const allFields = buildCanonicalOpportunity();
         if (args && args.select) {
           const res: any = {};
           for (const k of Object.keys(args.select)) {
@@ -53,26 +58,7 @@ describe('OpportunitiesController (e2e)', () => {
         return Promise.resolve([allFields]);
       }),
       findUnique: jest.fn().mockImplementation((args) => {
-        const allFields = {
-          id: args.where.id,
-          title: 't',
-          organization: 'o',
-          country: 'c',
-          deadline: new Date().toISOString(),
-          opportunityType: 'type',
-          isRemote: true,
-          description: 'd',
-          applicationUrl: 'u',
-          sourceUrl: 'u',
-          status: 's',
-          fieldsOfStudy: [],
-          studyLevels: [],
-          eligibility: {},
-          location: 'l',
-          fundingType: 'f',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
+        const allFields = buildCanonicalOpportunity(args.where.id);
         if (args && args.select) {
           const res: any = {};
           for (const k of Object.keys(args.select)) {
@@ -110,8 +96,8 @@ describe('OpportunitiesController (e2e)', () => {
       .useValue({
         validateUser: jest.fn().mockResolvedValue({ id: 'user-id' }),
       })
-      .overrideProvider(AiPrismaService)
-      .useValue(mockAiPrismaService)
+      .overrideProvider(PrismaService)
+      .useValue(mockPrismaService)
       .compile();
 
     app = moduleFixture.createNestApplication();
@@ -132,14 +118,16 @@ describe('OpportunitiesController (e2e)', () => {
     await app.close();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     jest.clearAllMocks();
-    mockAiPrismaService.cleanedOpportunity.count.mockResolvedValue(0);
+    mockPrismaService.opportunity.count.mockResolvedValue(0);
+    const cacheManager = app.get<Cache>(CACHE_MANAGER);
+    await cacheManager.clear();
   });
 
   it('No params → 200, response has data: [] (fixture returns empty), meta object present with page, limit, total, pages (FR-001, FR-002, FR-008)', async () => {
-    mockAiPrismaService.cleanedOpportunity.findMany.mockResolvedValueOnce([]);
-    mockAiPrismaService.cleanedOpportunity.count.mockResolvedValueOnce(0);
+    mockPrismaService.opportunity.findMany.mockResolvedValueOnce([]);
+    mockPrismaService.opportunity.count.mockResolvedValueOnce(0);
 
     const res = await request(app.getHttpServer())
       .get('/api/v1/opportunities')
@@ -166,8 +154,6 @@ describe('OpportunitiesController (e2e)', () => {
       .set('Authorization', 'Bearer fake-token')
       .expect(200);
 
-    console.log('RES BODY', res.body);
-    console.log('RECENT BODY', res.body);
     expect(res.body.data || res.body).toHaveLength(1);
     expect(Object.keys(res.body.data[0])).toHaveLength(3);
     expect(res.body.data[0]).toHaveProperty('id');
@@ -181,8 +167,6 @@ describe('OpportunitiesController (e2e)', () => {
       .set('Authorization', 'Bearer fake-token')
       .expect(200);
 
-    console.log('RES BODY', res.body);
-    console.log('RECENT BODY', res.body);
     expect(res.body.data || res.body).toHaveLength(1);
     expect(Object.keys(res.body.data[0])).toHaveLength(18);
   });
@@ -193,8 +177,6 @@ describe('OpportunitiesController (e2e)', () => {
       .set('Authorization', 'Bearer fake-token')
       .expect(200);
 
-    console.log('RES BODY', res.body);
-    console.log('RECENT BODY', res.body);
     expect(res.body.data || res.body).toHaveLength(1);
     expect(Object.keys(res.body.data[0])).toHaveLength(7);
   });
@@ -215,7 +197,6 @@ describe('OpportunitiesController (e2e)', () => {
       .set('Authorization', 'Bearer fake-token')
       .expect(400);
 
-    // Using arrays for class-validator standard message
     expect(
       Array.isArray(res.body.errors?.[0]?.message || res.body.message)
         ? (res.body.errors?.[0]?.message || res.body.message)[0]
@@ -258,9 +239,7 @@ describe('OpportunitiesController (e2e)', () => {
       .set('Authorization', 'Bearer fake-token')
       .expect(200);
 
-    // Verify it was correctly parsed as a boolean, the mock receives it
-    const callArgs =
-      mockAiPrismaService.cleanedOpportunity.findMany.mock.calls[0][0];
+    const callArgs = mockPrismaService.opportunity.findMany.mock.calls[0][0];
     expect(callArgs.where.isRemote).toEqual({ equals: true });
   });
 
@@ -275,8 +254,8 @@ describe('OpportunitiesController (e2e)', () => {
       .expect(200);
   });
 
-  it('Mock AI DB failure → 503, error: "SERVICE_UNAVAILABLE" (EC-024, ST-011)', async () => {
-    mockAiPrismaService.cleanedOpportunity.count.mockRejectedValueOnce(
+  it('Mock DB failure → 503, error: "SERVICE_UNAVAILABLE" (EC-024, ST-011)', async () => {
+    mockPrismaService.opportunity.count.mockRejectedValueOnce(
       new Prisma.PrismaClientInitializationError(
         'DB connection lost',
         'P1001',
@@ -293,31 +272,28 @@ describe('OpportunitiesController (e2e)', () => {
     expect(msg).toBe('SERVICE_UNAVAILABLE');
   });
 
-  it('Response body on any success → no rawOpportunityId, status, errorMessage, contentHash fields (ST-008)', async () => {
+  it('Response body on any success → no rawGrantDetailId, publicationStatus, cleaningStatus, contentHash fields (ST-008)', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/v1/opportunities?fields=*')
       .set('Authorization', 'Bearer fake-token')
       .expect(200);
 
-    console.log('RES BODY', res.body);
-    console.log('RECENT BODY', res.body);
     expect(res.body.data || res.body).toHaveLength(1);
     const item = res.body.data[0];
-    expect(item).not.toHaveProperty('rawOpportunityId');
-    expect(item).not.toHaveProperty('status');
-    expect(item).not.toHaveProperty('errorMessage');
+    expect(item).not.toHaveProperty('rawGrantDetailId');
+    expect(item).not.toHaveProperty('publicationStatus');
+    expect(item).not.toHaveProperty('cleaningStatus');
     expect(item).not.toHaveProperty('contentHash');
   });
 
   describe('GET /api/v1/opportunities/recent', () => {
     it('returns top 10 recent opportunities (Public)', async () => {
-      mockAiPrismaService.cleanedOpportunity.findMany.mockResolvedValueOnce([
-        { id: 'recent-1' },
+      mockPrismaService.opportunity.findMany.mockResolvedValueOnce([
+        buildCanonicalOpportunity('recent-1'),
       ]);
       const res = await request(app.getHttpServer())
         .get('/api/v1/opportunities/recent')
         .expect(200);
-      console.log('RECENT BODY', res.body);
       expect(res.body.data || res.body).toHaveLength(1);
     });
   });
@@ -355,9 +331,7 @@ describe('OpportunitiesController (e2e)', () => {
     });
 
     it('Valid UUID, does not exist (mock returns null) → 404, with error message containing "OPPORTUNITY_NOT_FOUND" (EC-021)', async () => {
-      mockAiPrismaService.cleanedOpportunity.findUnique.mockResolvedValueOnce(
-        null,
-      );
+      mockPrismaService.opportunity.findUnique.mockResolvedValueOnce(null);
 
       const res = await request(app.getHttpServer())
         .get('/api/v1/opportunities/123e4567-e89b-12d3-a456-426614174000')
@@ -368,8 +342,8 @@ describe('OpportunitiesController (e2e)', () => {
       expect(msg).toMatch(/not found/i);
     });
 
-    it('AI DB failure (mock throws) → 503, error: "SERVICE_UNAVAILABLE" (EC-024)', async () => {
-      mockAiPrismaService.cleanedOpportunity.findUnique.mockRejectedValueOnce(
+    it('DB failure (mock throws) → 503, error: "SERVICE_UNAVAILABLE" (EC-024)', async () => {
+      mockPrismaService.opportunity.findUnique.mockRejectedValueOnce(
         new Prisma.PrismaClientInitializationError(
           'DB failure',
           'P1001',

@@ -12,14 +12,13 @@ import {
 } from '@nestjs/common';
 import { SpecialStatusesService } from '../services/special-statuses.service';
 import { CreateSpecialStatusDto } from '../dto/create-special-status.dto';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { SpecialStatusOwnershipGuard } from '../guards/special-status-ownership.guard';
 
 interface RequestWithUser {
   user: { id: string };
 }
 
-@UseGuards(JwtAuthGuard, SpecialStatusOwnershipGuard)
+@UseGuards(SpecialStatusOwnershipGuard)
 @Controller('profile/special-statuses')
 export class SpecialStatusesController {
   constructor(

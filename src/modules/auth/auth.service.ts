@@ -12,7 +12,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import * as bcrypt from 'bcryptjs';
+import * as bcrypt from 'bcrypt';
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino';
 import { UsersService } from '@/modules/users/users.service';
 import { PrismaService } from '@/prisma';
@@ -98,10 +98,10 @@ export class AuthService {
 
   async revokeAllUserRefreshTokens(userId: string): Promise<void> {
     const setKey = `rt:user:${userId}`;
-    const keys = await this.redisService.client.keys(`rt:${userId}:*`);
+    const hashes = await this.redisService.client.smembers(setKey);
     const pipeline = this.redisService.client.pipeline();
-    for (const key of keys) {
-      pipeline.del(key);
+    for (const hash of hashes) {
+      pipeline.del(`rt:${userId}:${hash}`);
     }
     pipeline.del(setKey);
     await pipeline.exec();
@@ -591,22 +591,33 @@ export class AuthService {
 
   // ── Validate JWT payload (used by guard) ──────
   async validateUser(payload: JwtPayload, token?: string) {
+    const tvKey = `tv:${payload.sub}`;
+    const pipeline = this.redisService.client.pipeline();
     if (token) {
-      const isBlacklisted = await this.redisService.client.exists(
-        `bl_${token}`,
-      );
-      if (isBlacklisted === 1) {
-        throw new UnauthorizedException({
-          message: 'Token revoked',
-          code: 'AUTH_TOKEN_REVOKED',
-        });
-      }
+      pipeline.exists(`bl_${token}`);
+    }
+    pipeline.get(tvKey);
+
+    const results = await pipeline.exec();
+    if (!results || results.some(([err]) => err !== null)) {
+      throw new UnauthorizedException({
+        message: 'Token validation failed',
+        code: 'AUTH_TOKEN_REVOKED',
+      });
+    }
+
+    const isBlacklisted = token ? (results[0]?.[1] as number) : 0;
+    const currentVersionStr = (token ? results[1]?.[1] : results[0]?.[1]) as
+      string | null;
+
+    if (isBlacklisted === 1) {
+      throw new UnauthorizedException({
+        message: 'Token revoked',
+        code: 'AUTH_TOKEN_REVOKED',
+      });
     }
 
     const payloadVersion = payload.tokenVersion || 1;
-    const currentVersionStr = await this.redisService.client.get(
-      `tv:${payload.sub}`,
-    );
     if (!currentVersionStr) {
       throw new UnauthorizedException({
         message: 'Token version missing or invalidated',
@@ -615,7 +626,7 @@ export class AuthService {
     }
     const currentVersion = parseInt(currentVersionStr, 10);
 
-    if (payloadVersion < currentVersion) {
+    if (Number.isNaN(currentVersion) || payloadVersion < currentVersion) {
       throw new UnauthorizedException({
         message: 'Token revoked',
         code: 'AUTH_TOKEN_REVOKED',

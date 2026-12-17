@@ -1,12 +1,5 @@
 // [OMA-W009-T003] AiConversationsController
-import {
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Query,
-  UseGuards,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -15,7 +8,6 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { AiAssistantService } from '../ai-assistant.service';
 import { ConversationMessagesResponseDto } from '../dto/conversation-messages-response.dto';
 import { ConversationPaginationQueryDto } from '../dto/conversation-pagination-query.dto';
@@ -24,7 +16,6 @@ import { ConversationListResponseDto } from '../dto/conversation-summary.dto';
 // [OMA-W009-T003]
 @ApiTags('AI Assistant - Conversations')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('editor/ai/conversations')
 export class AiConversationsController {
   constructor(private readonly aiAssistantService: AiAssistantService) {}

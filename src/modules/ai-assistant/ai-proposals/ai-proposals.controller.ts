@@ -4,7 +4,6 @@ import {
   Get,
   Post,
   Param,
-  UseGuards,
   Req,
   HttpCode,
   HttpStatus,
@@ -16,7 +15,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { AiProposalsService } from './ai-proposals.service';
 
 interface RequestWithUser {
@@ -25,7 +23,6 @@ interface RequestWithUser {
 
 @ApiTags('AI Proposals')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('editor/ai/proposals')
 export class AiProposalsController {
   constructor(private readonly proposalsService: AiProposalsService) {}

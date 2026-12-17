@@ -7,7 +7,6 @@ import {
   Delete,
   Param,
   Body,
-  UseGuards,
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
@@ -17,7 +16,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DraftPagesService } from './draft-pages.service';
 import { CreatePageDto } from './dto/create-page.dto';
 import { UpdatePageDto } from './dto/update-page.dto';
@@ -28,7 +26,6 @@ interface RequestWithUser {
 
 @ApiTags('Draft Pages')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('drafts/spaces/:slug/pages')
 export class DraftPagesController {
   constructor(private readonly pagesService: DraftPagesService) {}

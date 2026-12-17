@@ -1,38 +1,82 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { SystemSettingKey } from '../constants/system-settings.keys';
+
+const SETTINGS_CACHE_TTL_MS = 60_000;
 
 @Injectable()
 export class SystemSettingsService {
   private readonly logger = new Logger(SystemSettingsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() @Inject(CACHE_MANAGER) private readonly cacheManager?: Cache,
+  ) {}
+
+  private async getCached<T>(cacheKey: string): Promise<T | undefined> {
+    if (!this.cacheManager) {
+      return undefined;
+    }
+
+    try {
+      const cached = await this.cacheManager.get<T>(cacheKey);
+      if (cached !== undefined && cached !== null) {
+        return cached;
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Cache get error for ${cacheKey}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+
+    return undefined;
+  }
+
+  private async setCached<T>(cacheKey: string, value: T): Promise<void> {
+    if (!this.cacheManager) {
+      return;
+    }
+
+    try {
+      await this.cacheManager.set(cacheKey, value, SETTINGS_CACHE_TTL_MS);
+    } catch (error) {
+      this.logger.warn(
+        `Cache set error for ${cacheKey}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
 
   async getNumber(
     key: SystemSettingKey,
     defaultValue: number,
   ): Promise<number> {
+    const cacheKey = `settings:num:${key}`;
+    const cached = await this.getCached<number>(cacheKey);
+    if (cached !== undefined) {
+      return cached;
+    }
+
     try {
       const setting = await this.prisma.systemSettings.findUnique({
         where: { key },
       });
 
-      if (!setting) {
-        return defaultValue;
-      }
-
-      if (typeof setting.value === 'number') {
-        return setting.value;
-      }
-
-      if (typeof setting.value === 'string') {
-        const parsed = Number(setting.value);
-        if (Number.isFinite(parsed)) {
-          return parsed;
+      let value = defaultValue;
+      if (setting) {
+        if (typeof setting.value === 'number') {
+          value = setting.value;
+        } else if (typeof setting.value === 'string') {
+          const parsed = Number(setting.value);
+          if (Number.isFinite(parsed)) {
+            value = parsed;
+          }
         }
       }
 
-      return defaultValue;
+      await this.setCached(cacheKey, value);
+      return value;
     } catch (error) {
       this.logger.error(
         `Failed to get setting ${key}, returning default ${defaultValue}`,
@@ -43,12 +87,19 @@ export class SystemSettingsService {
   }
 
   async getJson<T>(key: SystemSettingKey, defaultValue: T): Promise<T> {
+    const cacheKey = `settings:json:${key}`;
+    const cached = await this.getCached<T>(cacheKey);
+    if (cached !== undefined) {
+      return cached;
+    }
+
     try {
       const setting = await this.prisma.systemSettings.findUnique({
         where: { key },
       });
 
       if (!setting || setting.value === null) {
+        await this.setCached(cacheKey, defaultValue);
         return defaultValue;
       }
 
@@ -56,7 +107,9 @@ export class SystemSettingsService {
       // Prisma usually returns the parsed JSON object directly for 'Json' type.
       if (typeof setting.value === 'string') {
         try {
-          return JSON.parse(setting.value) as T;
+          const parsed = JSON.parse(setting.value) as T;
+          await this.setCached(cacheKey, parsed);
+          return parsed;
         } catch {
           this.logger.error(
             `Failed to parse JSON string for setting ${key}, returning default`,
@@ -65,7 +118,9 @@ export class SystemSettingsService {
         }
       }
 
-      return setting.value as unknown as T;
+      const value = setting.value as unknown as T;
+      await this.setCached(cacheKey, value);
+      return value;
     } catch (error) {
       this.logger.error(
         `Failed to get JSON setting ${key}, returning default`,

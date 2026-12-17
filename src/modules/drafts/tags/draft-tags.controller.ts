@@ -6,7 +6,6 @@ import {
   Delete,
   Param,
   Body,
-  UseGuards,
   Req,
   ParseUUIDPipe,
   HttpCode,
@@ -18,7 +17,6 @@ import {
   ApiBearerAuth,
   ApiResponse,
 } from '@nestjs/swagger';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DraftTagsService } from './draft-tags.service';
 import { CreateTagDto } from './dto/create-tag.dto';
 
@@ -28,7 +26,6 @@ interface RequestWithUser {
 
 @ApiTags('Draft Tags')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('drafts/spaces/:slug/tags')
 export class DraftTagsController {
   constructor(private readonly tagsService: DraftTagsService) {}

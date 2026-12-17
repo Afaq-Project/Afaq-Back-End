@@ -163,6 +163,53 @@ describe('AiMemoryService', () => {
       expect(result[1].similarity).toBe(0.82);
     });
 
+    it('should clamp topK safely between 1 and 50 and handle fractional or non-finite values', async () => {
+      await service.findRelevantTurns('conv-1', 'user-1', 'query', 0);
+      expect(mockPrisma.$queryRawUnsafe).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.any(String),
+        'conv-1',
+        'user-1',
+        1,
+      );
+
+      await service.findRelevantTurns('conv-1', 'user-1', 'query', -10);
+      expect(mockPrisma.$queryRawUnsafe).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.any(String),
+        'conv-1',
+        'user-1',
+        1,
+      );
+
+      await service.findRelevantTurns('conv-1', 'user-1', 'query', 500);
+      expect(mockPrisma.$queryRawUnsafe).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.any(String),
+        'conv-1',
+        'user-1',
+        50,
+      );
+
+      await service.findRelevantTurns('conv-1', 'user-1', 'query', 7.8);
+      expect(mockPrisma.$queryRawUnsafe).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.any(String),
+        'conv-1',
+        'user-1',
+        7,
+      );
+
+      await service.findRelevantTurns('conv-1', 'user-1', 'query', Number.NaN);
+      expect(mockPrisma.$queryRawUnsafe).toHaveBeenLastCalledWith(
+        expect.any(String),
+        expect.any(String),
+        'conv-1',
+        'user-1',
+        5,
+      );
+    });
+
     it('should return empty array if query is empty or whitespace', async () => {
       // Act
       const resEmpty = await service.findRelevantTurns('conv-1', 'user-1', '');

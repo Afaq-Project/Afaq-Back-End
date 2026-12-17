@@ -23,7 +23,6 @@ import {
   ApiResponse,
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { DocumentsService } from '../services/documents.service';
 import { UploadDocumentDto } from '../dto/upload-document.dto';
 import { PaginationDto } from '../../../common/dto/pagination.dto';
@@ -36,7 +35,6 @@ interface RequestWithUser {
 @ApiTags('profile')
 @ApiBearerAuth()
 @Controller('profile/documents')
-@UseGuards(JwtAuthGuard)
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
 

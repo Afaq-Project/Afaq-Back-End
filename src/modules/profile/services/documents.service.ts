@@ -1,9 +1,13 @@
 import {
   Injectable,
   Inject,
+  Logger,
+  Optional,
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { StorageService } from '../interfaces/storage.interface';
@@ -20,6 +24,7 @@ import { UploadDocumentDto } from '../dto/upload-document.dto';
 
 @Injectable()
 export class DocumentsService {
+  private readonly logger = new Logger(DocumentsService.name);
   private maxDocuments: number;
 
   constructor(
@@ -27,9 +32,25 @@ export class DocumentsService {
     private configService: ConfigService,
     @Inject(STORAGE_SERVICE) private storageService: StorageService,
     private systemSettings: SystemSettingsService,
+    @Optional() @Inject(CACHE_MANAGER) private readonly cacheManager?: Cache,
   ) {
     this.maxDocuments =
       this.configService.get<number>('storage.limits.maxDocuments') || 20;
+  }
+
+  private async invalidateProfileCache(userId: string): Promise<void> {
+    if (!this.cacheManager) {
+      return;
+    }
+
+    const cacheKey = `profile:me:${userId}`;
+    try {
+      await this.cacheManager.del(cacheKey);
+    } catch (error) {
+      this.logger.warn(
+        `Cache del error for ${cacheKey}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   private async verifyOwnership(userId: string, documentId: string) {
@@ -141,6 +162,8 @@ export class DocumentsService {
         },
       });
 
+      await this.invalidateProfileCache(userId);
+
       return document;
     } catch (error) {
       await this.storageService.delete(key).catch((e) => {
@@ -165,6 +188,8 @@ export class DocumentsService {
     await this.prisma.documents.delete({
       where: { id: id },
     });
+
+    await this.invalidateProfileCache(userId);
   }
 
   async findAll(userId: string, dto?: PaginationDto) {

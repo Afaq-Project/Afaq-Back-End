@@ -22,7 +22,6 @@ import {
 import { LanguagesService } from '../services/languages.service';
 import { CreateLanguageDto } from '../dto/create-language.dto';
 import { UpdateLanguageDto } from '../dto/update-language.dto';
-import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { LanguageOwnershipGuard } from '../guards/language-ownership.guard';
 
 interface AuthRequest {
@@ -31,7 +30,6 @@ interface AuthRequest {
 
 @ApiTags('Profile Languages')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
 @Controller('profile/languages')
 export class LanguagesController {
   constructor(private readonly languagesService: LanguagesService) {}
