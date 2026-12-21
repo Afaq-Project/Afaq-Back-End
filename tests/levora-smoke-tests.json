@@ -792,7 +792,7 @@
           }
         },
         {
-          "name": "PATCH /profile/personal (experiences at max)",
+          "name": "PATCH /profile/personal (legacy experiences rejected)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -816,7 +816,7 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "pm.test('200', () => pm.response.to.have.status(200));"
+                  "pm.test('400', () => pm.response.to.have.status(400));"
                 ]
               }
             }

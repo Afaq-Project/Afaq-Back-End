@@ -629,7 +629,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"dateOfBirth\": \"1995-08-15\",\n    \"gender\": \"MALE\",\n    \"maritalStatusId\": \"{{maritalStatusId}}\",\n    \"phone\": \"+970599000000\",\n    \"bio\": \"Software Engineer with 5 years of experience.\",\n    \"profilePhotoUrl\": \"https://example.com/photo.jpg\",\n    \"experiences\": [\n        \"Senior Developer at Tech Corp (2020-Present)\",\n        \"Junior Developer at Startup Inc (2018-2020)\"\n    ],\n    \"countryOfResidenceId\": \"{{countryId}}\",\n    \"nationalityId\": \"{{nationalityId}}\",\n    \"currentCityId\": \"{{cityId}}\",\n    \"educationLevelId\": \"{{educationLevelId}}\"\n}",
+              "raw": "{\n    \"firstName\": \"John\",\n    \"lastName\": \"Doe\",\n    \"email\": \"john.doe@example.com\",\n    \"dateOfBirth\": \"1995-08-15\",\n    \"gender\": \"MALE\",\n    \"maritalStatusId\": \"{{maritalStatusId}}\",\n    \"phone\": \"+970599000000\",\n    \"bio\": \"Software Engineer with 5 years of experience.\",\n    \"profilePhotoUrl\": \"https://example.com/photo.jpg\",\n    \"countryOfResidenceId\": \"{{countryId}}\",\n    \"nationalityId\": \"{{nationalityId}}\",\n    \"currentCityId\": \"{{cityId}}\",\n    \"educationLevelId\": \"{{educationLevelId}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
