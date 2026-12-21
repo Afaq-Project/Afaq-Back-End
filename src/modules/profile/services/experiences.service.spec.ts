@@ -180,10 +180,14 @@ describe('ExperiencesService', () => {
         },
       ]);
       expect(res.meta).toEqual({
-        total: 1,
-        page: 1,
-        limit: 20,
-        totalPages: 1,
+        pagination: {
+          total: 1,
+          page: 1,
+          limit: 20,
+          totalPages: 1,
+          hasNext: false,
+          hasPrev: false,
+        },
       });
     });
   });
