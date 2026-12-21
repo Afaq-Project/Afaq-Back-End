@@ -257,16 +257,16 @@ describe('ProfileModule (e2e)', () => {
         })
         .expect(201);
 
-      const expId = createRes.body.id;
+      const expId = createRes.body.data.id;
       expect(expId).toBeDefined();
-      expect(createRes.body.endDate).toBeNull();
+      expect(createRes.body.data.endDate).toBeNull();
 
       // GET /profile/me returns lightweight summary (no description/URLs)
       const meRes = await request(app.getHttpServer())
         .get('/api/v1/profile/me')
         .set('Authorization', `Bearer ${userToken}`)
         .expect(200);
-      const summary = meRes.body.experiences.find(
+      const summary = meRes.body.data.experiences.find(
         (e: { id: string }) => e.id === expId,
       );
       expect(summary).toBeDefined();
@@ -289,8 +289,10 @@ describe('ProfileModule (e2e)', () => {
         .get(`/api/v1/profile/experiences/${expId}`)
         .set('Authorization', `Bearer ${userToken}`)
         .expect(200);
-      expect(detailRes.body.description).toBe('Developed NestJS modules');
-      expect(detailRes.body.organizationUrl).toBe('https://afaq.example.org');
+      expect(detailRes.body.data.description).toBe('Developed NestJS modules');
+      expect(detailRes.body.data.organizationUrl).toBe(
+        'https://afaq.example.org',
+      );
 
       // PATCH /profile/experiences/:id
       const patchRes = await request(app.getHttpServer())
@@ -303,8 +305,8 @@ describe('ProfileModule (e2e)', () => {
           certificateUrl: null,
         })
         .expect(200);
-      expect(patchRes.body.title).toBe('Senior Backend Intern');
-      expect(patchRes.body.certificateUrl).toBeNull();
+      expect(patchRes.body.data.title).toBe('Senior Backend Intern');
+      expect(patchRes.body.data.certificateUrl).toBeNull();
 
       // DELETE /profile/experiences/:id
       await request(app.getHttpServer())
