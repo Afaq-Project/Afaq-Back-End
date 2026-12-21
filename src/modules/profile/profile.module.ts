@@ -14,7 +14,9 @@ import { LocalStorageController } from './controllers/local-storage.controller';
 
 // Disabled until Batch 2 (T039) / Batch 3 (T050) — see tasks.md
 import { EducationsController } from './controllers/educations.controller';
+import { ExperiencesController } from './controllers/experiences.controller';
 import { EducationsService } from './services/educations.service';
+import { ExperiencesService } from './services/experiences.service';
 
 import { LanguagesController } from './controllers/languages.controller';
 import { LanguagesService } from './services/languages.service';
@@ -37,6 +39,7 @@ import { PreferencesService } from './services/preferences.service';
     DocumentsController,
     LocalStorageController,
     EducationsController,
+    ExperiencesController,
     LanguagesController,
     TestResultsController,
     SpecialStatusesController,
@@ -48,6 +51,7 @@ import { PreferencesService } from './services/preferences.service';
     ReferenceService,
     DocumentsService,
     EducationsService,
+    ExperiencesService,
     LanguagesService,
     TestResultsService,
     SpecialStatusesService,

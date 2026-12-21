@@ -254,8 +254,26 @@ describe('AiMemoryService', () => {
         lastName: 'Al-Zahra',
         bio: 'Aspiring AI researcher focused on natural language understanding',
         experiences: [
-          'ML Engineer Intern at TechCorp',
-          'Research Assistant at UniLab',
+          {
+            title: 'ML Engineer Intern',
+            organization: 'TechCorp',
+            experienceType: 'INTERNSHIP',
+            location: 'Remote',
+            startDate: new Date('2024-06-01'),
+            endDate: new Date('2024-09-01'),
+            isCurrent: false,
+            description: 'Built NLP models',
+          },
+          {
+            title: 'Research Assistant',
+            organization: 'UniLab',
+            experienceType: 'RESEARCH',
+            location: 'Cairo',
+            startDate: new Date('2025-01-01'),
+            endDate: null,
+            isCurrent: true,
+            description: 'Published paper on transformers',
+          },
         ],
         educations: [
           {
@@ -296,7 +314,20 @@ describe('AiMemoryService', () => {
       expect(context).toContain('Candidate Name: Fatima Al-Zahra');
       expect(context).toContain('Bio: Aspiring AI researcher');
       expect(context).toContain(
-        'Experiences: ML Engineer Intern at TechCorp; Research Assistant at UniLab',
+        'Experiences: ML Engineer Intern at TechCorp (INTERNSHIP, 2024-06-01 to 2024-09-01, Remote) — Built NLP models; Research Assistant at UniLab (RESEARCH, 2025-01-01 to Present, Cairo) — Published paper on transformers',
+      );
+      expect(mockPrisma.userProfiles.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({
+          include: expect.objectContaining({
+            experiences: expect.objectContaining({
+              select: expect.not.objectContaining({
+                organizationUrl: true,
+                certificateUrl: true,
+                certificateDocumentId: true,
+              }),
+            }),
+          }),
+        }),
       );
       expect(context).toContain(
         'Education: Bachelor of Science in Computer Science from Cairo University (GPA: 3.92)',

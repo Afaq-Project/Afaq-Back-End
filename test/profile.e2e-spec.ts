@@ -232,51 +232,85 @@ describe('ProfileModule (e2e)', () => {
         .expect(400);
     });
 
-    it('[DEC-PROF-20] [EC-011b] experiences boundary', async () => {
+    it('[DEC-PROF-20] [EC-011b] rejects legacy experiences array on PATCH /profile/personal and supports /profile/experiences CRUD', async () => {
+      // Legacy array field on PATCH /profile/personal must be rejected
       await request(app.getHttpServer())
         .patch('/api/v1/profile/personal')
         .set('Authorization', `Bearer ${userToken}`)
+        .send({ experiences: ['Legacy Experience'] })
+        .expect(400);
+
+      // Create experience
+      const createRes = await request(app.getHttpServer())
+        .post('/api/v1/profile/experiences')
+        .set('Authorization', `Bearer ${userToken}`)
         .send({
-          experiences: [
-            'Exp 1',
-            'Exp 2',
-            'Exp 3',
-            'Exp 4',
-            'Exp 5',
-            'Exp 6',
-            'Exp 7',
-            'Exp 8',
-            'Exp 9',
-            'Exp 10',
-          ],
+          title: 'Backend Intern',
+          organization: 'Afaq Tech',
+          experienceType: 'INTERNSHIP',
+          location: 'Remote',
+          startDate: '2024-06-01',
+          isCurrent: true,
+          description: 'Developed NestJS modules',
+          organizationUrl: 'https://afaq.example.org',
+          certificateUrl: 'https://certs.example.org/123',
+        })
+        .expect(201);
+
+      const expId = createRes.body.id;
+      expect(expId).toBeDefined();
+      expect(createRes.body.endDate).toBeNull();
+
+      // GET /profile/me returns lightweight summary (no description/URLs)
+      const meRes = await request(app.getHttpServer())
+        .get('/api/v1/profile/me')
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(200);
+      const summary = meRes.body.experiences.find(
+        (e: { id: string }) => e.id === expId,
+      );
+      expect(summary).toBeDefined();
+      expect(summary.withCertificate).toBe(true);
+      expect(summary.description).toBeUndefined();
+      expect(summary.organizationUrl).toBeUndefined();
+      expect(summary.certificateUrl).toBeUndefined();
+
+      // GET /profile/experiences with frontend filters
+      const listRes = await request(app.getHttpServer())
+        .get(
+          '/api/v1/profile/experiences?type=INTERNSHIP&status=current&withCertificate=true&search=Afaq',
+        )
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(200);
+      expect(listRes.body.data.length).toBeGreaterThanOrEqual(1);
+
+      // GET /profile/experiences/:id returns full details
+      const detailRes = await request(app.getHttpServer())
+        .get(`/api/v1/profile/experiences/${expId}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .expect(200);
+      expect(detailRes.body.description).toBe('Developed NestJS modules');
+      expect(detailRes.body.organizationUrl).toBe('https://afaq.example.org');
+
+      // PATCH /profile/experiences/:id
+      const patchRes = await request(app.getHttpServer())
+        .patch(`/api/v1/profile/experiences/${expId}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          title: 'Senior Backend Intern',
+          isCurrent: false,
+          endDate: '2024-09-01',
+          certificateUrl: null,
         })
         .expect(200);
+      expect(patchRes.body.title).toBe('Senior Backend Intern');
+      expect(patchRes.body.certificateUrl).toBeNull();
 
+      // DELETE /profile/experiences/:id
       await request(app.getHttpServer())
-        .patch('/api/v1/profile/personal')
+        .delete(`/api/v1/profile/experiences/${expId}`)
         .set('Authorization', `Bearer ${userToken}`)
-        .send({
-          experiences: [
-            'Exp 1',
-            'Exp 2',
-            'Exp 3',
-            'Exp 4',
-            'Exp 5',
-            'Exp 6',
-            'Exp 7',
-            'Exp 8',
-            'Exp 9',
-            'Exp 10',
-            'Exp 11',
-          ],
-        })
-        .expect(400);
-
-      await request(app.getHttpServer())
-        .patch('/api/v1/profile/personal')
-        .set('Authorization', `Bearer ${userToken}`)
-        .send({ experiences: ['a'.repeat(501)] })
-        .expect(400);
+        .expect(204);
     });
 
     it('[FR-008] [EC-054] empty/partial completion totals', async () => {

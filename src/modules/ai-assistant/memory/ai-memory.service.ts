@@ -126,6 +126,19 @@ export class AiMemoryService {
               institution: true,
             },
           },
+          experiences: {
+            select: {
+              title: true,
+              organization: true,
+              experienceType: true,
+              location: true,
+              startDate: true,
+              endDate: true,
+              isCurrent: true,
+              description: true,
+            },
+            orderBy: [{ isCurrent: 'desc' }, { startDate: 'desc' }],
+          },
           languages: {
             include: {
               language: true,
@@ -153,7 +166,24 @@ export class AiMemoryService {
       }
 
       if (profile.experiences && profile.experiences.length > 0) {
-        parts.push(`Experiences: ${profile.experiences.join('; ')}`);
+        const expDetails = profile.experiences.map((exp) => {
+          const start =
+            exp.startDate instanceof Date
+              ? exp.startDate.toISOString().split('T')[0]
+              : String(exp.startDate);
+          const end = exp.isCurrent
+            ? 'Present'
+            : exp.endDate
+              ? exp.endDate instanceof Date
+                ? exp.endDate.toISOString().split('T')[0]
+                : String(exp.endDate)
+              : '';
+          const period = end ? `${start} to ${end}` : start;
+          const loc = exp.location ? `, ${exp.location}` : '';
+          const desc = exp.description ? ` — ${exp.description}` : '';
+          return `${exp.title} at ${exp.organization} (${exp.experienceType}, ${period}${loc})${desc}`;
+        });
+        parts.push(`Experiences: ${expDetails.join('; ')}`);
       }
 
       if (profile.educations && profile.educations.length > 0) {

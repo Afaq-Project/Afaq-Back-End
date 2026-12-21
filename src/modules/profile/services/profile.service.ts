@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { SystemSettingsService } from './system-settings.service';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
@@ -25,7 +26,25 @@ const PROFILE_INCLUDE = {
   languages: true,
   testResults: true,
   documents: true,
-} as const;
+  experiences: {
+    select: {
+      id: true,
+      title: true,
+      organization: true,
+      experienceType: true,
+      startDate: true,
+      endDate: true,
+      isCurrent: true,
+      certificateDocumentId: true,
+      certificateUrl: true,
+    },
+    orderBy: [
+      { isCurrent: 'desc' },
+      { startDate: 'desc' },
+      { updatedAt: 'desc' },
+    ],
+  },
+} satisfies Prisma.UserProfilesInclude;
 
 const DEFAULT_GROUP_WEIGHTS = {
   personalIdentity: 18,
@@ -108,7 +127,31 @@ export class ProfileService {
       });
     }
 
-    return profile;
+    if (!Array.isArray(profile.experiences)) {
+      return profile;
+    }
+
+    return {
+      ...profile,
+      experiences: profile.experiences.map((exp) => ({
+        id: exp.id,
+        title: exp.title,
+        organization: exp.organization,
+        experienceType: exp.experienceType,
+        startDate:
+          exp.startDate instanceof Date
+            ? exp.startDate.toISOString().split('T')[0]
+            : exp.startDate,
+        endDate:
+          exp.endDate instanceof Date
+            ? exp.endDate.toISOString().split('T')[0]
+            : (exp.endDate ?? null),
+        isCurrent: exp.isCurrent,
+        withCertificate: Boolean(
+          exp.certificateDocumentId || exp.certificateUrl,
+        ),
+      })),
+    };
   }
 
   async getProfile(userId: string) {
@@ -173,19 +216,6 @@ export class ProfileService {
         throw new BadRequestException({
           message: `Bio exceeds maximum length of ${maxBioLength}`,
           code: 'BIO_TOO_LONG',
-        });
-      }
-    }
-
-    if (data.experiences !== undefined) {
-      const maxExperiences = await this.systemSettingsService.getNumber(
-        SystemSettingKeys.MAX_EXPERIENCES,
-        10,
-      );
-      if (data.experiences.length > maxExperiences) {
-        throw new BadRequestException({
-          message: `Experiences exceed maximum of ${maxExperiences} entries`,
-          code: 'TOO_MANY_EXPERIENCES',
         });
       }
     }
